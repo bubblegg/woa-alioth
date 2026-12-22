@@ -2,7 +2,7 @@ r"""Collect the Xiaomi firmware files the drivers need from the phone's own (or 
 
 usage: python -I vendor\get_firmware.py <input folder> <output folder>
 
-The input folder holds, for example from an official alioth fastboot ROM or from your own phone (docs\INSTALL.md):
+The input folder holds, for example from an official alioth fastboot ROM or from your own phone (docs\BUILD.md):
   modem.img       modem partition      (also called NON-HLOS.bin)     audio DSP, sensor DSP and video firmware
   bluetooth.img   bluetooth partition  (also called BTFM.bin)         Bluetooth firmware
   vendor\         files from the vendor partition:  firmware\a650_zap.*  and  etc\sensors\{config\*.json}
@@ -13,6 +13,7 @@ import hashlib, json, os, shutil, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPLIT = {'adsp': 'qcadsp8250.mbn', 'slpi': 'qcslpi8250.mbn', 'venus': 'venus.mbn'}
+TESTED = 'V14.0.8.0.TKHCNXM'   # MIUI 14, Android 13: the firmware the hashes in firmware.json belong to
 PLAIN = ('htbtfw10.tlv', 'htbtfw20.tlv', 'htnv10.bin', 'htnv20.bin')
 
 
@@ -105,7 +106,7 @@ def main(src, dst):
         for f in js: shutil.copyfile(os.path.join(cfg, f), os.path.join(dst, 'sensors', f))
     ok = True
     for n, h in tested.items():
-        s = 'MISSING' if n not in got else 'same as tested' if hashlib.sha256(got[n]).hexdigest() == h else 'other version than tested (probably fine: same phone, other MIUI release)'
+        s = 'MISSING' if n not in got else 'same as tested' if hashlib.sha256(got[n]).hexdigest() == h else f'DIFFERENT from the tested version ({TESTED}); this part may not work'
         ok &= n in got; print(f'{n:16} {s}')
     print(f'{"sensors":16} {len(js)} configuration files' if js else f'{"sensors":16} MISSING'); return ok and bool(js)
 

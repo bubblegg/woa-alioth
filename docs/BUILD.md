@@ -19,12 +19,29 @@ Needed: Windows 10/11 x64 PC, Python 3.10+, several GB of free space.
 
 The build stops if the pack or the image is another version than the one this was made with.
 
-**Firmware.** Put into one folder: `modem.img` (partition `modem_a`, or `NON-HLOS.bin` of the ROM), `bluetooth.img`
-(`bluetooth_a`, or `BTFM.bin`), and from the vendor partition `vendor\firmware\a650_zap.*` and `vendor\etc\sensors\config\*.json`. Then:
+### Firmware
+**Tested version: `V14.0.8.0.TKHCNXM`** (MIUI 14, Android 13, the China release for alioth). Global, European, Indian and other releases
+have a different ending and are **untested**. Look yours up in Android under *Settings > About phone*.
+
+Put these files into one folder:
+
+| File | From the phone (recovery with root `adb`, vendor mounted) | From the official fastboot ROM |
+| --- | --- | --- |
+| `modem.img` | `adb pull /dev/block/by-name/modem_a modem.img` | `images\NON-HLOS.bin` |
+| `bluetooth.img` | `adb pull /dev/block/by-name/bluetooth_a bluetooth.img` | `images\BTFM.bin` |
+| `vendor\firmware\a650_zap.*` | `adb pull /vendor/firmware`, keep only `a650_zap.*` | inside `super.img`, partition `vendor` |
+| `vendor\etc\sensors\config\*.json` | `adb pull /vendor/etc/sensors/config` | inside `super.img`, partition `vendor` |
+
+Use the slot (`_a` or `_b`) that holds your stock firmware. Then:
 
 ```
 python -I vendor\get_firmware.py <that folder> fw
 ```
+
+The script takes everything the drivers need out of these files (audio DSP, sensor DSP, video, GPU, Bluetooth, sensor settings) and says for
+each one whether it is `same as tested`. If one differs, the kit is still built, but that part may not work. You can instead give the script the files
+of the tested ROM. That needs no flashing, but is untested on phones with another release. **Do not flash another region's ROM for this**, and never
+lock the bootloader on one: that can brick the phone.
 
 ## 3. Certificates (once)
 Windows only loads these drivers if they are signed by a certificate the phone trusts. This makes your own:

@@ -1,6 +1,6 @@
 # Status
 
-As used on one Poco F3 with Windows 11 22H2 (22621), December 2026.
+As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Android 13, China release) and Windows 11 22H2 (22621), December 2026.
 
 | Part | State |
 | --- | --- |

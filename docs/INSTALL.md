@@ -4,7 +4,7 @@
 the partitions `persist`, `modemst1`, `modemst2`, `fsg` and `fsc`: they hold your phone's own calibration and radio data, and nobody
 can give you a copy. Keep those backups private. Never relock the bootloader with changed partitions.
 
-You need: a Poco F3 with unlocked bootloader, the kit from [BUILD.md](BUILD.md), `fastboot`, and a **Windows 11 22H2 ARM64 image, build
+You need: a Poco F3 with unlocked bootloader and stock MIUI 14 firmware (tested: `V14.0.8.0.TKHCNXM`, others are untested), the kit from [BUILD.md](BUILD.md), `fastboot`, and a **Windows 11 22H2 ARM64 image, build
 22621** (`install.wim`). Other builds are untested, and `prepare_windows.ps1` refuses them.
 
 1. **Partitions.** Make room in the phone's storage for an EFI partition (FAT32, about 500 MB) and a Windows partition (NTFS, 64 GB or
