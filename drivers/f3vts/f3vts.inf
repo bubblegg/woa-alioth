@@ -1,0 +1,56 @@
+;
+; f3vts.inf - Poco F3 (alioth) PMIC thermistor temperature sensors (ACPI\F3VT0001, one per channel).
+; ACPI thermal zones point at these devices with the Microsoft thermal _DSM (function 2); the driver answers
+; IOCTL_THERMAL_READ_TEMPERATURE with readings from Qualcomm's PMIC ADC driver (qcadc).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = f3vts.cat
+DriverVer   = 12/08/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3vts.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Vts_Inst, ACPI\F3VT0001
+
+[Vts_Inst.NT]
+CopyFiles = Vts_Files
+
+[Vts_Files]
+f3vts.sys
+
+[Vts_Inst.NT.Services]
+AddService = f3vts, 0x00000002, Vts_Svc
+
+[Vts_Svc]
+DisplayName   = %SvcDesc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3vts.sys
+
+[Vts_Inst.NT.Wdf]
+KmdfService = f3vts, Vts_Wdf
+
+[Vts_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg     = "f3proj"
+Disk    = "f3vts install disk"
+Desc    = "Poco F3 PMIC thermistor sensor"
+SvcDesc = "Poco F3 PMIC thermistor sensor driver"

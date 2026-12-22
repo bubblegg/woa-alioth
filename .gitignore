@@ -1,0 +1,17 @@
+# local only: certificates, build output, vendor files, SDK
+signing/
+out/
+kit/
+sdk/
+__pycache__/
+*.pyc
+*.img
+*.mbn
+*.cer
+*.pfx
+*.pdb
+*.sys
+*.dll
+*.cat
+*.dmp
+*.log

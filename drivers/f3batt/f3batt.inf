@@ -1,0 +1,54 @@
+;
+; f3batt.inf - Poco F3 (alioth) battery miniclass on \_SB.PMBT (ACPI\QCOM252E), replaces qcbattmngr8250 + qcbattminiclass8250 (both disabled).
+; Reads the PM8150B fuel gauge / charger status through the SPMI bus driver qcspmi8250 (read only; needs qcspmi8250 1.0.2100.1 = 8 SUPERUSER clients).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Battery
+ClassGuid   = {72631e54-78a4-11d0-bcf7-00aa00b7b32a}
+Provider    = %Mfg%
+CatalogFile = f3batt.cat
+DriverVer   = 12/22/2026,1.0.0.6
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3batt.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Batt_Inst, ACPI\QCOM252E
+
+[Batt_Inst.NT]
+CopyFiles = Batt_Files
+
+[Batt_Files]
+f3batt.sys
+
+[Batt_Inst.NT.Services]
+AddService = f3batt, 0x00000002, Batt_Svc
+
+[Batt_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3batt.sys
+
+[Batt_Inst.NT.Wdf]
+KmdfService = f3batt, Batt_Wdf
+
+[Batt_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "f3proj"
+Disk = "f3batt install disk"
+Desc = "Poco F3 battery (PM8150B fuel gauge)"

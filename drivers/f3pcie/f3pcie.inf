@@ -1,0 +1,81 @@
+;
+; f3pcie.inf - Poco F3 (alioth) PCIe0 link bring-up for the QCA6390 Wi-Fi + PCIe SMMU stream mapping.
+; ACPI\QCOM2596 = \_SB.QPPX (PCI0 has _DEP on it; QPPX has _DEP on MMU0).
+; Two services, one image (copied twice):
+;   f3pcieb - non-PnP boot driver (Boot Bus Extender): card power cycle + PCIe link in DriverEntry, ~2 s into every
+;             boot, like platform firmware does it. A PnP boot driver only gets DriverEntry when its device is
+;             enumerated (QPPX: after MMU0, ~12 s), which is too late for the card.
+;   f3pcie  - PnP driver on QPPX: SMMU stream mapping after qcsmmu, then PCI0 enumerates the card.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = f3pcie.cat
+DriverVer   = 12/07/2026,1.0.0.26
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3pcie.sys = 1,,
+f3pcieb.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Pcie_Inst, ACPI\QCOM2596
+
+[Pcie_Inst.NT]
+CopyFiles = Pcie_Files
+
+[Pcie_Files]
+f3pcie.sys
+f3pcieb.sys
+
+[Pcie_Inst.NT.Services]
+AddService = f3pcie, 0x00000002, Pcie_Svc
+AddService = f3pcieb, , PcieB_Svc
+
+[Pcie_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 0
+ErrorControl  = 1
+ServiceBinary = %13%\f3pcie.sys
+AddReg        = Pcie_Svc_Reg
+
+[PcieB_Svc]
+DisplayName    = %DescB%
+ServiceType    = 1
+StartType      = 0
+ErrorControl   = 1
+LoadOrderGroup = Boot Bus Extender
+ServiceBinary  = %13%\f3pcieb.sys
+
+[Pcie_Svc_Reg]
+; Mode: 0 nothing, 1 PCIe0 SMMU stream map only, 2 stream map + link bring-up (default), 3 link only
+HKR, Parameters, Mode, 0x00010003, 2
+; HoldMs: QPPX start waits until the card is this old (ms since PERST# release), sampling its registers (Trace/Summary)
+HKR, Parameters, HoldMs, 0x00010003, 0
+; PowerOffMs: WLAN_EN/BT_EN held low this long before power-up (full QCA6390 power cycle each boot), 0 = no cycle
+HKR, Parameters, PowerOffMs, 0x00010003, 200
+
+[Pcie_Inst.NT.Wdf]
+KmdfService = f3pcie, Pcie_Wdf
+KmdfService = f3pcieb, Pcie_Wdf
+
+[Pcie_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg   = "f3proj"
+Disk  = "f3pcie install disk"
+Desc  = "Poco F3 PCIe0 Wi-Fi link bring-up"
+DescB = "Poco F3 PCIe0 early link (boot stage)"

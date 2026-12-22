@@ -1,0 +1,1046 @@
+{
+ "acpi-bridge": {
+  "qcabd.inf": {
+   "pack": "Drivers/SOC/ACPI/qcabd.inf",
+   "patch": "acpi-bridge__qcabd.inf.f3d",
+   "sha256": "5c05ff6d0b077101bff78987c4fde2fd0deaeaa705193feb0abdd7ade901e320"
+  },
+  "qcabd.sys": {
+   "pack": "Drivers/SOC/ACPI/qcabd.sys",
+   "sha256": "f8c5844a1e172efe1d3671c86de1f75ce273937b2fc4acf1be8536bcdbf1a986"
+  }
+ },
+ "adc": {
+  "qcadc8250.inf": {
+   "pack": "Drivers/SOC/VoltageCurrentMonitoring/qcadc8250.inf",
+   "patch": "adc__qcadc8250.inf.f3d",
+   "sha256": "37054203bc695ed4314f83c0dd989ca28196698dbf5f15bed2b3c9867dfea601"
+  },
+  "qcadc8250.sys": {
+   "pack": "Drivers/SOC/VoltageCurrentMonitoring/qcadc8250.sys",
+   "sha256": "478b87baf6834acbad244a4f20e75ba369d68d37baf3480ab5f6bcb120f1a01e"
+  }
+ },
+ "audio-adcm": {
+  "f3cdc.sys": {
+   "built": "f3cdc.sys"
+  },
+  "qcadcm8250.inf": {
+   "pack": "Drivers/Audio/ADCM/qcadcm8250.inf",
+   "patch": "audio-adcm__qcadcm8250.inf.f3d",
+   "sha256": "c10149178dcff926dcb688b325c379dbc283fe0efbcdc00db8971dea2ca179bf"
+  },
+  "qcadcm8250.sys": {
+   "pack": "Drivers/Audio/ADCM/qcadcm8250.sys",
+   "patch": "audio-adcm__qcadcm8250.sys.f3d",
+   "sha256": "76f58ea3634905aab172b11864b4de31437d64acc56b1ccefacef3f152fb7401"
+  }
+ },
+ "audio-calibration": {
+  "Bluetooth_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Bluetooth_cal.acdb",
+   "sha256": "6d3b9e7f7a0c6f3873ce9ba2b4abd346805bc4059768254f0d4e1e3f39210301"
+  },
+  "Codec_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Codec_cal.acdb",
+   "sha256": "d6576c757b2920940eeddd8583a59e941c8dd34b2228cb4e36a261ee94b2ec75"
+  },
+  "General_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/General_cal.acdb",
+   "patch": "audio-calibration__General_cal.acdb.f3d",
+   "sha256": "d0d41205e19639c1a33cb91048a6884be3c191173957c46a32d90e6713964f14"
+  },
+  "Global_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Global_cal.acdb",
+   "sha256": "aca051dc43774987124a7fab01019e06841a4cfeaf70a1f6aa449b19927fe342"
+  },
+  "Handset_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Handset_cal.acdb",
+   "patch": "audio-calibration__Handset_cal.acdb.f3d",
+   "sha256": "c059a01d633e145c3531561e8931fbf91688e35ade16f37cb662c40e8ac219a7"
+  },
+  "Hdmi_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Hdmi_cal.acdb",
+   "sha256": "20434ec6089ef3971bec088d6f91c54255ce4c72a32315003a90236b0b99148e"
+  },
+  "Headset_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Headset_cal.acdb",
+   "sha256": "6adc16622c58f571da996ec43ca6ccabfb1086bb884fbca3945b956be5f36f66"
+  },
+  "Speaker_cal.acdb": {
+   "pack": "Extensions/Audio/ACDB/MTP/Speaker_cal.acdb",
+   "patch": "audio-calibration__Speaker_cal.acdb.f3d",
+   "sha256": "4e3bc3f888c12c656ca0d7cd219aa25bc566be28df75b8105ecbd287c2d958a8"
+  },
+  "qcacsp_mtp8250.inf": {
+   "pack": "Extensions/Audio/ACDB/MTP/qcacsp_mtp8250.inf",
+   "patch": "audio-calibration__qcacsp_mtp8250.inf.f3d",
+   "sha256": "0c1031a8c9a372f6004e985f06372ec3e8c1c906b68443cff3f9c66064c017db"
+  },
+  "workspaceFile.qwsp": {
+   "pack": "Extensions/Audio/ACDB/MTP/workspaceFile.qwsp",
+   "sha256": "94ba4b261f816d6e03418484cd63acd69468c0f2ae77cc49de12444fca49897a"
+  }
+ },
+ "audio-device": {
+  "qcauddev8250.inf": {
+   "pack": "Drivers/Audio/Device/qcauddev8250.inf",
+   "sha256": "ab2eb069c9adb5948c5512609595f3cb700a36d1517210e879231159f54207b3"
+  },
+  "qcauddev8250.sys": {
+   "pack": "Drivers/Audio/Device/qcauddev8250.sys",
+   "patch": "audio-device__qcauddev8250.sys.f3d",
+   "sha256": "797e7f563fd98b20cbee8e7c66363cd08712c8e6cdd5aefe7aa7a0757b8c9eec"
+  }
+ },
+ "audio-device-ext": {
+  "qcauddev_ext8250.inf": {
+   "pack": "Extensions/Audio/Device/qcauddev_ext8250.inf",
+   "sha256": "d105fe01b4f8ff318d6656e6f74968906ce6c373a881d892fe9b8a5761146ba3"
+  },
+  "qcwdsp8250.mbn": {
+   "pack": "Extensions/Audio/Device/qcwdsp8250.mbn",
+   "sha256": "2a9a844a740c55ff4ca9c110f0a8032165cec6c88c2631e99a7ef533fabf50b8"
+  }
+ },
+ "audio-miniport": {
+  "AudioResourceConstraints_8250.xml": {
+   "pack": "Drivers/Audio/AudMiniport/AudioResourceConstraints_8250.xml",
+   "sha256": "c0e1375091baff43a4ef4fb826d2fb6af2f92d4965ecc794d7129a329db203f5"
+  },
+  "ProxyAPO.dll": {
+   "pack": "Drivers/Audio/AudMiniport/ProxyAPO.dll",
+   "sha256": "fc67922ad61f1d708e260fe3bd47df06fbc74b921bced3825ae2819fbd4bebb3"
+  },
+  "qcaudminiport8250.sys": {
+   "pack": "Drivers/Audio/AudMiniport/qcaudminiport8250.sys",
+   "patch": "audio-miniport__qcaudminiport8250.sys.f3d",
+   "sha256": "6f71fc1b2c951efd1d102145394f4cf8e6269e6994287c6763fb8cc47a5033e5"
+  },
+  "qcaudminiport_Base8250.inf": {
+   "pack": "Drivers/Audio/AudMiniport/qcaudminiport_Base8250.inf",
+   "sha256": "5dc169ace02728b1ed1beeb8664b6b322218a71606534504ad8bbcb9a51a1ff6"
+  },
+  "qcaudminiportti8250.sys": {
+   "pack": "Drivers/Audio/AudMiniport/qcaudminiportti8250.sys",
+   "sha256": "eb138551f7623a7b19b9a38726a4759e4c15240a58805bcb90cd170ab09f3658"
+  }
+ },
+ "audio-miniport-mtp": {
+  "qcaudminiportMTP_Extension8250.inf": {
+   "pack": "Extensions/Audio/AudMiniport/MTP/qcaudminiportMTP_Extension8250.inf",
+   "sha256": "399bdd2b9750960e74aa56d995343223b60893b545157a6d962a79fede1c207f"
+  }
+ },
+ "audio-orientation": {
+  "AudioService.dll": {
+   "pack": "Drivers/Audio/Orientation/AudioService.dll",
+   "sha256": "02fb846624044bffc4d9c5d477b73fd4800c40bcb521194a0675e781742dc800"
+  },
+  "AudioService8250.inf": {
+   "pack": "Drivers/Audio/Orientation/AudioService8250.inf",
+   "sha256": "01a6c508ba5c2b3f54dd00ba77d11e319ce35056d590c0d324ede245274433bf"
+  }
+ },
+ "audio-rpcd": {
+  "qcadsprpcd8250.inf": {
+   "pack": "Drivers/Audio/RPC/ADSPRPCD/qcadsprpcd8250.inf",
+   "patch": "audio-rpcd__qcadsprpcd8250.inf.f3d",
+   "sha256": "06c2ca33d8782d316b65eed1af7ba943a22e712268f58bb222f65885c6f256f1"
+  },
+  "qcadsprpcd8250.sys": {
+   "pack": "Drivers/Audio/RPC/ADSPRPCD/qcadsprpcd8250.sys",
+   "sha256": "92e4fc7dece7c9e2b225ee66b48a5957888bcfa57d759a9bdafc2cac5682bc33"
+  }
+ },
+ "bam": {
+  "qckmbam8250.inf": {
+   "pack": "Drivers/SOC/System/BusAccessModule/qckmbam8250.inf",
+   "sha256": "6f04b5269a6aaed060065fd9eda6d7072d6ffd2e2b2237b3e0da9348570ed6b3"
+  },
+  "qckmbam8250.sys": {
+   "pack": "Drivers/SOC/System/BusAccessModule/qckmbam8250.sys",
+   "sha256": "c9eaed1f031c936c427e072a2d46942fa2ee0d88fa52dcf80cd974cbd3c6658c"
+  }
+ },
+ "battery-limiter": {
+  "Qcfgbcl8250.sys": {
+   "pack": "Drivers/Battery/BatteryCurrentLimiter/Qcfgbcl8250.sys",
+   "sha256": "e4f314a892dfe0d4f9608665e9c6f6abb6ca9c700da9078637a524b67c93c051"
+  },
+  "qcfgbcl8250.inf": {
+   "pack": "Drivers/Battery/BatteryCurrentLimiter/qcfgbcl8250.inf",
+   "patch": "battery-limiter__qcfgbcl8250.inf.f3d",
+   "sha256": "652acb1e02b79edff493d9ebfe21c04400cbdcdb8746d7670690d6e965429c0d"
+  }
+ },
+ "crashdump-injector": {
+  "qccdi8250.inf": {
+   "pack": "Drivers/SOC/ResetPower/CrashDumpInjector/qccdi8250.inf",
+   "patch": "crashdump-injector__qccdi8250.inf.f3d",
+   "sha256": "b316c63ead37f3f53b431c3514dccc14cd48aa561b8c227e8199c9b2dac4aedf"
+  },
+  "qccdi8250.sys": {
+   "pack": "Drivers/SOC/ResetPower/CrashDumpInjector/qccdi8250.sys",
+   "sha256": "c5445e7acc297e953128511341390599153db75052bade3889fa7b9046369e75"
+  }
+ },
+ "fastrpc": {
+  "libadsprpc.dll": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/libadsprpc.dll",
+   "sha256": "cdbad8b7263d757d476c2274d1f0cb725ab030f278c960a2acabaa4ed17f263d"
+  },
+  "libadsprpcarm32.dll": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/libadsprpcarm32.dll",
+   "sha256": "fff9dff3ac71d0bab907eb3539c8a772d538c52105f0aaaa796c76000d2d2984"
+  },
+  "libcdsprpc.dll": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/libcdsprpc.dll",
+   "sha256": "a99fc9c874edce8f0751ec09247386466dda724acc01c076d89b86e6bb2bfbde"
+  },
+  "libcdsprpcarm32.dll": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/libcdsprpcarm32.dll",
+   "sha256": "c2c02ecfa2eb243bc44785501dcf30482f2680d05627d3a3a66eb2e9ad021847"
+  },
+  "libsdsprpc.dll": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/libsdsprpc.dll",
+   "sha256": "f37c87405bc503e16dfaa4c529b375971dc02d6ed784f8351a700a554151b134"
+  },
+  "libsdsprpcarm32.dll": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/libsdsprpcarm32.dll",
+   "sha256": "479e633fd7ed427f78f3d9d93467dd3e192d6b818e5e25eca196c156e151c3e2"
+  },
+  "qcadsprpc8250.inf": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/qcadsprpc8250.inf",
+   "patch": "fastrpc__qcadsprpc8250.inf.f3d",
+   "sha256": "3e20ff119bc7de6e7160ad5bd53abeb843079c62334dad7f99472fba5269e209"
+  },
+  "qcadsprpc8250.sys": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/qcadsprpc8250.sys",
+   "patch": "fastrpc__qcadsprpc8250.sys.f3d",
+   "sha256": "7e37db3d8fcfd3db6ea10818e496137781756ad50ee6404373d8507747ca4b6f"
+  },
+  "qcadsprpcrs38250.sys": {
+   "pack": "Drivers/Audio/RPC/ADSPRPC/qcadsprpcrs38250.sys",
+   "patch": "fastrpc__qcadsprpcrs38250.sys.f3d",
+   "sha256": "7f6ef1174bb00e8a3af665fa76c0185cd185864832bc1d17b63af76c0cb9a9e3"
+  }
+ },
+ "glink": {
+  "qcglink8250.inf": {
+   "pack": "Drivers/SOC/Buses/GLINK/qcglink8250.inf",
+   "patch": "glink__qcglink8250.inf.f3d",
+   "sha256": "be076cea3b9e223ed2538ee3c1ca2fd2d5f1528c2f3ead539efec3f80ce43dfe"
+  },
+  "qcglink8250.sys": {
+   "pack": "Drivers/SOC/Buses/GLINK/qcglink8250.sys",
+   "sha256": "a3f1de7e05171f86d25fc763130d03d3b00fed38d59a28f25283c939fb1d7c12"
+  }
+ },
+ "gpi": {
+  "qcgpi8250.inf": {
+   "pack": "Drivers/SOC/Buses/GPI/qcgpi8250.inf",
+   "patch": "gpi__qcgpi8250.inf.f3d",
+   "sha256": "c95cdd5017ee9225c1f2f96f151f283372a7618ea8ec0abd0eff6b755a41bf0e"
+  },
+  "qcgpi8250.sys": {
+   "pack": "Drivers/SOC/Buses/GPI/qcgpi8250.sys",
+   "sha256": "9f931f50b3c0b49b527713d18a71edd098208141b3cff5ce0df162cdbed2b94f"
+  }
+ },
+ "gpio": {
+  "qcgpio.sys": {
+   "pack": "Drivers/SOC/GPIO/qcgpio.sys",
+   "patch": "gpio__qcgpio.sys.f3d",
+   "sha256": "62e4749c9db250c87cc05b84c5193bc167d8e95f3ec6e04b17049af0a1f753e9"
+  },
+  "qcgpio8250.inf": {
+   "pack": "Drivers/SOC/GPIO/qcgpio8250.inf",
+   "patch": "gpio__qcgpio8250.inf.f3d",
+   "sha256": "fd97ed332ddedf7ff85133c2f5cd6c8ecd84a4d983bd546ab789f8c6fa77b39c"
+  }
+ },
+ "gpu": {
+  "CB.dll": {
+   "pack": "Drivers/Graphics/DXKM/CB.dll",
+   "sha256": "f336bae8ef483444a96dccfdcbd55c62d3913a8cbea2f9fc02ea972a934944ef"
+  },
+  "OpenCL.dll": {
+   "pack": "Drivers/Graphics/DXKM/OpenCL.dll",
+   "sha256": "9a6b04716b6e00a0df24a33b48085d89bdad9795f9f49d5803609d5d0d8cf79d"
+  },
+  "OpenCL_adreno.dll": {
+   "pack": "Drivers/Graphics/DXKM/OpenCL_adreno.dll",
+   "sha256": "ac548feefcec8a1287d6ae4eb746b28e8286e8a1a287d33f501b50850ad985ff"
+  },
+  "adreno_utils.dll": {
+   "pack": "Drivers/Graphics/DXKM/adreno_utils.dll",
+   "sha256": "2f0f2c21af92c7470c5f2180e15016f3cf23c9e70055edbe775e5b3f95d3de6f"
+  },
+  "libgsluser.dll": {
+   "pack": "Drivers/Graphics/DXKM/libgsluser.dll",
+   "sha256": "2a2ac614fd02759b0c449f4fc6abdfb41e4dfa63ab542967d46123f2e9b41001"
+  },
+  "libqcdx12arm64wslum.so": {
+   "pack": "Drivers/Graphics/DXKM/libqcdx12arm64wslum.so",
+   "sha256": "5654dd76e632703a609eda2bae009c9681783aad53dcf6de188b764348cbc448"
+  },
+  "libqcdxarm64wslcompiler.so": {
+   "pack": "Drivers/Graphics/DXKM/libqcdxarm64wslcompiler.so",
+   "sha256": "3f94924a2f59e49517fee9ba5d89765a99addaced6972d89025975060dc51f09"
+  },
+  "qcclarm64xcompiler.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcclarm64xcompiler.dll",
+   "sha256": "62a0da7b14a3308f15a7cbeb597074bc22df7d5d286011fdd97179dc670092e0"
+  },
+  "qcdx11arm32um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11arm32um8250.dll",
+   "patch": "gpu__qcdx11arm32um8250.dll.f3d",
+   "sha256": "45f72c0ac0902f0b65937d1296a6614e6e5cb85260944e67f74278ca5655ca1f"
+  },
+  "qcdx11arm32umrs38250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11arm32umrs38250.dll",
+   "sha256": "ac3186fd7b6b2c282d8152aad2b78e81bdad8ebbe20c64426e5c70291a786586"
+  },
+  "qcdx11arm64um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11arm64um8250.dll",
+   "sha256": "02c677a65ed83734bcb024308bcc383df99ce132e54cd0ea4a82b03e4c95bf43"
+  },
+  "qcdx11arm64xum8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11arm64xum8250.dll",
+   "patch": "gpu__qcdx11arm64xum8250.dll.f3d",
+   "sha256": "456d94b2e4b60948fe47a2a7ac439c9c919444077f7eeb0ab9e8317baf4ade5f"
+  },
+  "qcdx11chpeum8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11chpeum8250.dll",
+   "patch": "gpu__qcdx11chpeum8250.dll.f3d",
+   "sha256": "9453adc58e82ba53a9d7b6e2c209082925e69f5c353f072743705e79cd10456c"
+  },
+  "qcdx11chpeumrs38250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11chpeumrs38250.dll",
+   "sha256": "6910fe61ce34a79a7c3f1f984d324ef2155430f441c9aee3dc2859d7d6464719"
+  },
+  "qcdx11x86um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11x86um8250.dll",
+   "sha256": "9abf2df24709b8f75d507776828321842f772748d75ec91227c9af52606efc83"
+  },
+  "qcdx11x86umrs38250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx11x86umrs38250.dll",
+   "sha256": "eec6c1314f897ac028d278d6b59276207a0f4b0ca2378252c7de7de97a20fbd7"
+  },
+  "qcdx12arm32um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12arm32um8250.dll",
+   "patch": "gpu__qcdx12arm32um8250.dll.f3d",
+   "sha256": "cf33ff99520f33b03eba8bba639c7040a4ea828050598cc9cf631ebe2944a7fa"
+  },
+  "qcdx12arm32umrs38250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12arm32umrs38250.dll",
+   "sha256": "ecb45bcf6603d889fae90feb5bd3f81cbeabdfb971e6ec699bc826d17884a86e"
+  },
+  "qcdx12arm64um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12arm64um8250.dll",
+   "sha256": "9af214de8574adc0022ad57f2ef807cc04f9898aa5a47cb6cb6eee797d7a4e0d"
+  },
+  "qcdx12arm64xum8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12arm64xum8250.dll",
+   "patch": "gpu__qcdx12arm64xum8250.dll.f3d",
+   "sha256": "1e6fcccb7565146686651fbafc45e2f70a533f806bff9fd66a3cd04869c8c03e"
+  },
+  "qcdx12chpeum8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12chpeum8250.dll",
+   "patch": "gpu__qcdx12chpeum8250.dll.f3d",
+   "sha256": "4375210d37745aab79a8b054daf6791270e481661aab1299f31cde2d324aab26"
+  },
+  "qcdx12chpeumrs38250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12chpeumrs38250.dll",
+   "sha256": "e48868f7fd122c3942ec951e21a8a998cce0dada09146e10b3602417ba65adfa"
+  },
+  "qcdx12x86um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12x86um8250.dll",
+   "patch": "gpu__qcdx12x86um8250.dll.f3d",
+   "sha256": "625b4e1b95257f63902f8d3b6a2482f3a3f596e67a79560bd56572bf54ca50aa"
+  },
+  "qcdx12x86umrs38250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdx12x86umrs38250.dll",
+   "sha256": "b36eb5ae1e8dc5db3ce6c353498649b31b09732948c9b8988dfbf844f2b61a1c"
+  },
+  "qcdx8250.inf": {
+   "pack": "Drivers/Graphics/DXKM/qcdx8250.inf",
+   "patch": "gpu__qcdx8250.inf.f3d",
+   "sha256": "8eba25963030b1e1a5132d51c90aee00bd9e47b9f2684dc1df26df2a9f1f477d"
+  },
+  "qcdxarm32compiler8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxarm32compiler8250.dll",
+   "sha256": "653bbbc82ea511fd5ca085f17a50ef4bf8ffb9c729290df096e9742eebfb556c"
+  },
+  "qcdxarm64compiler8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxarm64compiler8250.dll",
+   "sha256": "4aa0f8e6982ca822bc77c7c4b48ac7f86a185e990223962f03e6dda10eb931f7"
+  },
+  "qcdxarm64xcompiler8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxarm64xcompiler8250.dll",
+   "sha256": "f84d4aa299c1696fde0d78c7cc5bd636872ab031b93e4f319dc4b2ea591cb6a9"
+  },
+  "qcdxchpecompiler8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxchpecompiler8250.dll",
+   "sha256": "8fb6d6c0756343e1513ed472f1649c2e2a849e2783870b35b047382c8f9acbdf"
+  },
+  "qcdxkm8250.sys": {
+   "pack": "Drivers/Graphics/DXKM/qcdxkm8250.sys",
+   "patch": "gpu__qcdxkm8250.sys.f3d",
+   "sha256": "8a9d4ce2dfdbf98c98ac092244a5f61eb12f3f3ae3fab594f6d4195aaf06618f"
+  },
+  "qcdxkmrs38250.sys": {
+   "pack": "Drivers/Graphics/DXKM/qcdxkmrs38250.sys",
+   "sha256": "e0158e83a6b90b21dfd84549320a581fd5b913c8c08a6f8a10c4dacf94234f26"
+  },
+  "qcdxkmsuc7180.mbn": {
+   "firmware": "a650_zap.mbn"
+  },
+  "qcdxkmsuc8150.mbn": {
+   "firmware": "a650_zap.mbn"
+  },
+  "qcdxkmsuc8250.mbn": {
+   "firmware": "a650_zap.mbn"
+  },
+  "qcdxkmsuc8280.mbn": {
+   "firmware": "a650_zap.mbn"
+  },
+  "qcdxkmsuc850.mbn": {
+   "firmware": "a650_zap.mbn"
+  },
+  "qcdxkmti8250.sys": {
+   "pack": "Drivers/Graphics/DXKM/qcdxkmti8250.sys",
+   "sha256": "c25b78504a5bc971b6fea44db0617a4f7cdce3a92ab7508bda36237717460d95"
+  },
+  "qcdxsdarm32.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxsdarm32.dll",
+   "sha256": "1e2b4ea91aab3da427be8c8d82ef79fd830a98f023917348463b7b82bc8d3778"
+  },
+  "qcdxsdarm64x.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxsdarm64x.dll",
+   "sha256": "f67bde4671e9e2182257e94e081002754441408730d1f31bf4532cadef2d55e7"
+  },
+  "qcdxsdchpe.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxsdchpe.dll",
+   "sha256": "3c0238fcaa7a40bc496588d0462c409b752a0c8c9c6d156f5ae84d7db0717ff6"
+  },
+  "qcdxsdx86.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxsdx86.dll",
+   "sha256": "e0a1a6f5e195c3180e659158176a854c89b8b6d03613a520b5caba33e3f58ca0"
+  },
+  "qcdxwsaum.img": {
+   "pack": "Drivers/Graphics/DXKM/qcdxwsaum.img",
+   "sha256": "2da8fba32cfacccd29b28aa52e3bbb273614160bd14b07b07ac519f06377e9d1"
+  },
+  "qcdxx86compiler8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcdxx86compiler8250.dll",
+   "sha256": "5a5119113c7f9facacd5534da353a33f24631b051beeabf9efd227d2e628743e"
+  },
+  "qcegparm64x.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcegparm64x.dll",
+   "sha256": "58fd8e60667e1964e7a4fe5c0b6b112da0f05ac7dcfbb962867c3fad0eabf3a8"
+  },
+  "qcegpchpe.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcegpchpe.dll",
+   "sha256": "2ae163951b190ed7818f62ee8ba74ac856a96846c3e8e25986d2ffebd5aac92e"
+  },
+  "qcegpx86.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcegpx86.dll",
+   "sha256": "0656a12cef032efc2260ec7affad4cfaa650a792e21ae5aea8c3b4581755df0d"
+  },
+  "qcgpuarm64compilercore.so": {
+   "pack": "Drivers/Graphics/DXKM/qcgpuarm64compilercore.so",
+   "sha256": "fa1a80ca095054415a671df79cfe5da5056539587a372e4df97674917457bbfc"
+  },
+  "qcgpuarm64xcompilercore.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcgpuarm64xcompilercore.dll",
+   "sha256": "00b3a8a8a68208287d501f8af2b00920c912373705c7d59a6d83e4c341a5106f"
+  },
+  "qcgpuchpecompilercore.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcgpuchpecompilercore.dll",
+   "sha256": "4475939a911cf36daa4dca8e8feb006119216139a032fd88c3c8a8f9fe49ed63"
+  },
+  "qcgpux86compilercore.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcgpux86compilercore.dll",
+   "sha256": "c5c5149fb2c027aaaa024723276d24afb8e6eccd742166255eb89329c37f62cf"
+  },
+  "qchdcpumd8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qchdcpumd8250.dll",
+   "sha256": "6b488854ef6ff74d459c7fe9796674c7527110b5da32eb82a105a4ed9d4ca9fe"
+  },
+  "qcvidencarm64xmfth2648250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencarm64xmfth2648250.dll",
+   "sha256": "df3b2e7f13ded81f003003885372b9fc7f514bcda469ce2f37bcaf5172f0d274"
+  },
+  "qcvidencarm64xmfthevc8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencarm64xmfthevc8250.dll",
+   "sha256": "da95b6dabe44865b053f09088e1a7f71ea7c41875edf9ae9bad0d284ea44aafc"
+  },
+  "qcvidencarm64xum8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencarm64xum8250.dll",
+   "sha256": "f3e29acc0288bf180ea724bdd4860577c8c6e5591c66dd0242db0847035f0b7c"
+  },
+  "qcvidencmfth2648250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencmfth2648250.dll",
+   "sha256": "13a47803a742ca5162b4974fa342284042c5ac94b9cf658d745447a4914965ad"
+  },
+  "qcvidencmfthevc8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencmfthevc8250.dll",
+   "sha256": "d884de94b0891c3184d986deb133a34639512bea339d82d4d35f3cf3259eab73"
+  },
+  "qcvidencum8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencum8250.dll",
+   "sha256": "eaa11c1ce576c4f38aa7c18c6426f1a6a69f8d62bce5db72d72a639901ea8f17"
+  },
+  "qcvidencx86mfth2648250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencx86mfth2648250.dll",
+   "sha256": "a4c07a0ee6ff225e9d099d1fdcfd0153f432c8414bd975f1a81cf0480210b0fc"
+  },
+  "qcvidencx86mfthevc8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencx86mfthevc8250.dll",
+   "sha256": "3c6832a102ee969e50e03b67919140cd01adb638d15f4f43130194f0610399df"
+  },
+  "qcvidencx86um8250.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvidencx86um8250.dll",
+   "sha256": "333749a9ca930f387190acb97a6d28a0156e127ecaa68666264ec73dc99362e6"
+  },
+  "qcvk_icd_arm64x.json": {
+   "pack": "Drivers/Graphics/DXKM/qcvk_icd_arm64x.json",
+   "sha256": "4e70bc37af23de1bb58f736e74b73cfd81c5a847593d3647040a35637f012b07"
+  },
+  "qcvkarm64xcompiler.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvkarm64xcompiler.dll",
+   "sha256": "0b4d7348d4a0fdae982cc98bc719e8b6ec8da7f3b47fb9c6dbabf09d414349c8"
+  },
+  "qcvkarm64xum.dll": {
+   "pack": "Drivers/Graphics/DXKM/qcvkarm64xum.dll",
+   "sha256": "16c887a1a8df635e2a70cabe3ab4a3cf1749e059119350359dcbaf320d431c0f"
+  },
+  "qcvss7180.mbn": {
+   "firmware": "venus.mbn"
+  },
+  "qcvss8150.mbn": {
+   "firmware": "venus.mbn"
+  },
+  "qcvss8250.mbn": {
+   "firmware": "venus.mbn"
+  },
+  "qcvss8280.mbn": {
+   "firmware": "venus.mbn"
+  },
+  "qcvss850.mbn": {
+   "firmware": "venus.mbn"
+  }
+ },
+ "halext-qctimer": {
+  "HalExtQCTimer.dll": {
+   "pack": "Drivers/HALs/Timer/HalExtQCTimer.dll",
+   "patch": "halext-qctimer__HalExtQCTimer.dll.f3d",
+   "sha256": "bab7e224e63dfe60a060f8f1e291b79b8836adf864b3db69502634bd68148164"
+  },
+  "HalExtQCTimer8250.inf": {
+   "pack": "Drivers/HALs/Timer/HalExtQCTimer8250.inf",
+   "sha256": "9a42238e45afd3b2a303560744810facf1801a83683164151d7b1c914245bedc"
+  }
+ },
+ "i2c": {
+  "qci2c8250.inf": {
+   "pack": "Drivers/SOC/I2C/qci2c8250.inf",
+   "patch": "i2c__qci2c8250.inf.f3d",
+   "sha256": "371c487363313a4ec16c5914d13c5465a6e3bb23f9111ac2f1d5849b1bb2be96"
+  },
+  "qci2c8250.sys": {
+   "pack": "Drivers/SOC/I2C/qci2c8250.sys",
+   "sha256": "48344fa9f85198208616b577766823a4868e8f894c55b78768473f67468d0a6d"
+  }
+ },
+ "ipc-router": {
+  "qcipcrouter8250.inf": {
+   "pack": "Drivers/Cellular/IPCRouter/qcipcrouter8250.inf",
+   "patch": "ipc-router__qcipcrouter8250.inf.f3d",
+   "sha256": "d5698e26f495aea2df30a99e2321a4df3af95e653c905244989127964fed1520"
+  },
+  "qcipcrouter8250.sys": {
+   "pack": "Drivers/Cellular/IPCRouter/qcipcrouter8250.sys",
+   "sha256": "9080a0785fe7aed50577f8a30200043f53aeb6c1ed6144b2f0a4780d013993c9"
+  },
+  "qsocketipcrum.dll": {
+   "pack": "Drivers/Cellular/IPCRouter/qsocketipcrum.dll",
+   "sha256": "258e23cd7709215664fbbc702ba45aed837016ef540b598ee4f573cdea71f2a2"
+  }
+ },
+ "pdsr": {
+  "qcpdsr.inf": {
+   "pack": "Drivers/Subsystems/ProtectionDomainServiceRegistry/qcpdsr.inf",
+   "patch": "pdsr__qcpdsr.inf.f3d",
+   "sha256": "e4285e80feb3048b116b605cc2568c1423ad42e853bab0b46ac692400d6c0e4d"
+  },
+  "qcpdsr.sys": {
+   "pack": "Drivers/Subsystems/ProtectionDomainServiceRegistry/qcpdsr.sys",
+   "sha256": "ba2d0d764bc6e9e77831179c7b61cca667adc68bf2a5259f89ce8a7c990203dc"
+  }
+ },
+ "pil": {
+  "QcSkExt8250.exe": {
+   "pack": "Drivers/SOC/HexagonLoader/QcSkExt8250.exe",
+   "sha256": "397db169596fe31444fcfb40ddae4bb38bac1e584e74f5c3a1ae738f66415e25"
+  },
+  "qcpil8250.inf": {
+   "pack": "Drivers/SOC/HexagonLoader/qcpil8250.inf",
+   "patch": "pil__qcpil8250.inf.f3d",
+   "sha256": "50e18274e094af7dc4315db2088fe64eb5436864c42c6a12c9353c3b0800a27a"
+  },
+  "qcpil8250.sys": {
+   "pack": "Drivers/SOC/HexagonLoader/qcpil8250.sys",
+   "patch": "pil__qcpil8250.sys.f3d",
+   "sha256": "8a98ba8719efbe16266bec18bd5202fa45f0b57c99bdac99fc888ca22340f248"
+  }
+ },
+ "pil-ext": {
+  "qcpilEXT8250.inf": {
+   "pack": "Extensions/HexagonLoader/qcpilEXT8250.inf",
+   "patch": "pil-ext__qcpilEXT8250.inf.f3d",
+   "sha256": "854ae9f4d413f3388e627513034a998bb1f69590ba78dcbdf9ed7a419c99600e"
+  }
+ },
+ "pmic": {
+  "qcpmic8250.inf": {
+   "pack": "Drivers/SOC/PMIC/Core/qcpmic8250.inf",
+   "patch": "pmic__qcpmic8250.inf.f3d",
+   "sha256": "999e1cb1c4ea31707d12d73d2e1d052dcdbe713f7c44cc40d5911ab41beceead"
+  },
+  "qcpmic8250.sys": {
+   "pack": "Drivers/SOC/PMIC/Core/qcpmic8250.sys",
+   "sha256": "06fc8a4076f5cf87780ccdf34abc1924f15ada673317b9e264c8a546ef7a269e"
+  }
+ },
+ "pmic-apps": {
+  "QcPmicApps8250.sys": {
+   "pack": "Drivers/SOC/PMIC/Apps/QcPmicApps8250.sys",
+   "sha256": "b3563411623d2e3d2b34944d8fdca899dd501e6246fbbf386eebd308fcae2fde"
+  },
+  "qcpmicapps8250.inf": {
+   "pack": "Drivers/SOC/PMIC/Apps/qcpmicapps8250.inf",
+   "patch": "pmic-apps__qcpmicapps8250.inf.f3d",
+   "sha256": "0aafb64ed82005a69209903af08defa4a2d65f42796c83d0b8ee835382c4b55a"
+  }
+ },
+ "pmic-ext": {
+  "qcpmicext8250.inf": {
+   "pack": "Drivers/SOC/PMIC/Extension/qcpmicext8250.inf",
+   "patch": "pmic-ext__qcpmicext8250.inf.f3d",
+   "sha256": "9aeb32118d7f1b08ae808bd7411349c47bd04e78bd03421b13258014a59dbd4c"
+  },
+  "qcpmicext8250.sys": {
+   "pack": "Drivers/SOC/PMIC/Extension/qcpmicext8250.sys",
+   "sha256": "533c3a555e111d4b12b657d026c92d63d5170d57297432d03bdaf3be96c7886a"
+  }
+ },
+ "pmic-gpio": {
+  "qcpmicgpio8250.inf": {
+   "pack": "Drivers/SOC/PMIC/GPIO/qcpmicgpio8250.inf",
+   "patch": "pmic-gpio__qcpmicgpio8250.inf.f3d",
+   "sha256": "b8e0703f74095b149297f30c60d26f14f114daed6127c6d745d19cd4ac41e0db"
+  },
+  "qcpmicgpio8250.sys": {
+   "pack": "Drivers/SOC/PMIC/GPIO/qcpmicgpio8250.sys",
+   "sha256": "db4b6fc3dd22e644a5c7b9fb760390f6535ff708c3abf5f9944d0967103c95c3"
+  }
+ },
+ "reset-notifier": {
+  "qcrpen8250.inf": {
+   "pack": "Drivers/SOC/ResetPower/ResetProtectionEnabler/qcrpen8250.inf",
+   "patch": "reset-notifier__qcrpen8250.inf.f3d",
+   "sha256": "a1aa4dcd99297b9a28e4de1c830444abec7fd64dddccae97076a0dc58c52d78f"
+  },
+  "qcrpen8250.sys": {
+   "pack": "Drivers/SOC/ResetPower/ResetProtectionEnabler/qcrpen8250.sys",
+   "sha256": "81381970c3ae21f8367d6a86e494cb3f95c016f6f925dd471bb7e36fa76d6a72"
+  }
+ },
+ "scm": {
+  "qcscm8250.inf": {
+   "pack": "Drivers/SOC/System/SCM/qcscm8250.inf",
+   "patch": "scm__qcscm8250.inf.f3d",
+   "sha256": "27e8e780e4b200173c983e36e498d2a6424d28e6b3490252caef939d8f489cbb"
+  },
+  "qcscm8250.sys": {
+   "pack": "Drivers/SOC/System/SCM/qcscm8250.sys",
+   "sha256": "cb746cc7d07e11f3c6ce95ef0571781429b9e6ed48ee42130e45b9a9d1f7da41"
+  }
+ },
+ "sensors": {
+  "libsdsprpc.dll": {
+   "pack": "Drivers/Sensors/SSC/libsdsprpc.dll",
+   "sha256": "0cce92794284a81175b4ffc03a1a69f415a26709b1b896f2ea81fefca128e662"
+  },
+  "qcSensors8250.dll": {
+   "pack": "Drivers/Sensors/SSC/qcSensors8250.dll",
+   "sha256": "f360b4f2241350f6b711f19d6b4b88597e75d3921bdcd251b877c1187cd7100f"
+  },
+  "qcSensors8250.inf": {
+   "pack": "Drivers/Sensors/SSC/qcSensors8250.inf",
+   "patch": "sensors__qcSensors8250.inf.f3d",
+   "sha256": "9e4e629645e5d14779ec3475760560931859595e4f46d1e7a10c1f38c1de5aaa"
+  }
+ },
+ "slimbus": {
+  "qcslimbus8250.inf": {
+   "pack": "Drivers/Audio/Slimbus/qcslimbus8250.inf",
+   "sha256": "7e86e8ca50b946bffeae896cb4fc598ae1ee8e2c4fd73040f199bf82e19b2699"
+  },
+  "qcslimbus8250.sys": {
+   "pack": "Drivers/Audio/Slimbus/qcslimbus8250.sys",
+   "sha256": "848bc3d4bdf7904531f3c5b0157ffb0253f8af7817bcc6801edcc5a6b5852266"
+  }
+ },
+ "smmu": {
+  "SMMC.bin": {
+   "pack": "Drivers/SOC/SMMU/SMMC.bin",
+   "patch": "smmu__SMMC.bin.f3d",
+   "sha256": "ce3520a4bb9a002240a187c5f307b48823fcbe92c1f698b69978afc680d10db3"
+  },
+  "qcsmmu8250.inf": {
+   "pack": "Drivers/SOC/SMMU/qcsmmu8250.inf",
+   "patch": "smmu__qcsmmu8250.inf.f3d",
+   "sha256": "e05100daa5abb0d39ba5ce7f80f32bbd88bb3e4a7d4b8c40c2611f47a02179e9"
+  },
+  "qcsmmu8250.sys": {
+   "pack": "Drivers/SOC/SMMU/qcsmmu8250.sys",
+   "patch": "smmu__qcsmmu8250.sys.f3d",
+   "sha256": "edc17822c089d93fc6b29cd61126e6a9b174970f1d5510ff029dc54d31cd7568"
+  },
+  "qcsmmurs38250.sys": {
+   "pack": "Drivers/SOC/SMMU/qcsmmurs38250.sys",
+   "sha256": "68a82adbad4296b0271aaa68f61c7415559986db74137a2eb8e1bba23db21def"
+  }
+ },
+ "soc-partition": {
+  "QcSOCPartition.inf": {
+   "pack": "Drivers/SOC/Provisioning/QcSOCPartition.inf",
+   "patch": "soc-partition__QcSOCPartition.inf.f3d",
+   "sha256": "6c96689a42d54291772e1f7db6441095d83c80e9aaa790aba7a304828d5423a4"
+  },
+  "QcSOCPartition.sys": {
+   "pack": "Drivers/SOC/Provisioning/QcSOCPartition.sys",
+   "sha256": "f189c024449c6bb58d5964292bd8541bd8b8702070db52ac049cce7ab2609cf3"
+  }
+ },
+ "spmi": {
+  "qcspmi8250.inf": {
+   "pack": "Drivers/SOC/SPMI/qcspmi8250.inf",
+   "patch": "spmi__qcspmi8250.inf.f3d",
+   "sha256": "02d6a1badaf0ce5c5b6f269737c422b4396ce11e011363aa82b0f01087901af5"
+  },
+  "qcspmi8250.sys": {
+   "pack": "Drivers/SOC/SPMI/qcspmi8250.sys",
+   "patch": "spmi__qcspmi8250.sys.f3d",
+   "sha256": "ea5e49a92b128e78d570bdad575edd64b4e3d6e178ab6ba4a1d36968249d6744"
+  }
+ },
+ "subsystem": {
+  "qcsubsys8250.inf": {
+   "pack": "Drivers/Subsystems/CombinedSubsystem/qcsubsys8250.inf",
+   "patch": "subsystem__qcsubsys8250.inf.f3d",
+   "sha256": "0c8d0946ad6be103db404fa362173c252cb40247cde25c152af2c97bf884ec0e"
+  },
+  "qcsubsys8250.sys": {
+   "pack": "Drivers/Subsystems/CombinedSubsystem/qcsubsys8250.sys",
+   "sha256": "e33ab8e622c50347184a9d5717f93576f012c549d922a5062e11d620c6a997e1"
+  }
+ },
+ "subsystem-ext-audio": {
+  "ADSP/AlacDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/AlacDecoderModule.so.1",
+   "sha256": "6387c540661223909efde8a6758340046cd376ad883f787742af02057c333946"
+  },
+  "ADSP/ApeDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/ApeDecoderModule.so.1",
+   "sha256": "1c81b3825f19d9c23d77ac4a2e3b65851655a408695101668ae2a1888781487c"
+  },
+  "ADSP/AudioContextDetection.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/AudioContextDetection.so.1",
+   "sha256": "9978a18af9685069ec052fe76bbb60157d8eda05b13f369d426a582df25e5864"
+  },
+  "ADSP/AudioSphereModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/AudioSphereModule.so.1",
+   "sha256": "48639a393a99e75206f94046fa31f7b791dd6be6909dffae2f92c65b06f79150"
+  },
+  "ADSP/CFCMModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/CFCMModule.so.1",
+   "sha256": "7f4a088684c91f26fd90c18f2f270ca7eeb017a3060b68574421f0139c2fc23e"
+  },
+  "ADSP/EtsiAmrWbPlusDecModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/EtsiAmrWbPlusDecModule.so.1",
+   "sha256": "05f35df4d65558f1c292eaf13f420674b70c94d6c1aef0961ac615dd053f8beb"
+  },
+  "ADSP/EtsiEaacPlusEncAndCmnModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/EtsiEaacPlusEncAndCmnModule.so.1",
+   "sha256": "84f7f048d17d5bc9b7873c0c23a1679e8313c3cc74f6ca86cf18f91b0e54b676"
+  },
+  "ADSP/FlacDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/FlacDecoderModule.so.1",
+   "sha256": "e4459e15e06cdc8da8f5a97662218b43d7b12cf01d7e8eb724facf9bdd6dbaaf"
+  },
+  "ADSP/HeaacDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/HeaacDecoderModule.so.1",
+   "sha256": "5f9b75e6888e138c9f78c3d964ab1aa5e0ec9430aee131911a1f3518fd891543"
+  },
+  "ADSP/LdacModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/LdacModule.so.1",
+   "sha256": "a4b555aa7f2e61009fa9778eff4460def61ddc19aded15fcef84cf181ae1ffac"
+  },
+  "ADSP/SAPlusCmnModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/SAPlusCmnModule.so.1",
+   "sha256": "a0fea11ef024bbcc0898de5039a581bdc2d4c29e613e2d3cb00690b3fd924684"
+  },
+  "ADSP/SVACmnModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/SVACmnModule.so.1",
+   "sha256": "e6d95849c6aadaf263d13b06a8d7d303e358221404aac12c937ee7375f6d2796"
+  },
+  "ADSP/VoiceWakeup_V2_Module.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/VoiceWakeup_V2_Module.so.1",
+   "sha256": "f73231c001766b655ee5d6607ef74fcae9488afce549cc7667a4bc0d786d9f3d"
+  },
+  "ADSP/VorbisDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/VorbisDecoderModule.so.1",
+   "sha256": "e444231c52ef170b869c5e27537c0d9ffa9e9a545f8a260dad4f9c7ce8d27376"
+  },
+  "ADSP/WmaProDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/WmaProDecoderModule.so.1",
+   "sha256": "d3f199fc79e28016513d41c529c0399277163dee56ee1de2ac89388d739eccf0"
+  },
+  "ADSP/WmaStdDecoderModule.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/WmaStdDecoderModule.so.1",
+   "sha256": "f65dac6465aabef9b08663fd388c1606366a71b8c2348323f7e1065300357ae4"
+  },
+  "ADSP/fastrpc_shell_0": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fastrpc_shell_0",
+   "sha256": "3d2dda3bf8c89ba323b0900dfd16339224e95c1347e99446ffc506c810e54f1e"
+  },
+  "ADSP/ffns_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/ffns_module_fv9.so.1",
+   "sha256": "3d663f9a2bb123fefb95bf30124d073a7285712291670e82481619726a33b3f7"
+  },
+  "ADSP/ffv_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/ffv_module_fv9.so.1",
+   "sha256": "64922f7e5924d56cf735b1696fbeed4c954324173a915ebd9b281b57a56dfafc"
+  },
+  "ADSP/fluence_bs_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fluence_bs_module_fv9.so.1",
+   "sha256": "0696da3abed3ec95c00fd9337481dc1a48c93435a65c0e6ec102d7af78a4ad0b"
+  },
+  "ADSP/fluence_ef_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fluence_ef_module_fv9.so.1",
+   "sha256": "2033cc75785053bb2d3ff2c471ca09779dd5d10e2d83aac72c91d1294b243bc8"
+  },
+  "ADSP/fluence_pro_vc_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fluence_pro_vc_module_fv9.so.1",
+   "sha256": "da060fc740508fdb42a6b299cdeb0ecb62d3be9b79dd10e0362d5626a9e27d3f"
+  },
+  "ADSP/fluence_pro_vr_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fluence_pro_vr_module_fv9.so.1",
+   "sha256": "42196ed681a59a9142ef9f61fdf4e4e59a595364cbcdfb06c7e2c7f30bc7fbee"
+  },
+  "ADSP/fluence_sm_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fluence_sm_module_fv9.so.1",
+   "sha256": "69e113f0806b0fb55db0ee10e4b06598cb0062353da444ba0eb2e04c37e750f3"
+  },
+  "ADSP/fluence_voiceplus_module.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/fluence_voiceplus_module.so.1",
+   "sha256": "fd5721a67635523a121768603e3a7d5c30bf7a192962b68c04895d2128f2cc70"
+  },
+  "ADSP/libstabilitydomain_skel.so": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/libstabilitydomain_skel.so",
+   "sha256": "10302a763cec5d3c74dbdc944e77846b8e56139f37079eb03478399c3a525668"
+  },
+  "ADSP/libsysmon_skel.so": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/libsysmon_skel.so",
+   "sha256": "6ada324d01fc0246dbcb8b669801bda02d1ea49aefb33f39f760f682654fe939"
+  },
+  "ADSP/libsysmondomain_skel.so": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/libsysmondomain_skel.so",
+   "sha256": "1b9db2d235a72f7fc3020186e1bf4ab1a9eee7391c114a52af85ea13f41ffc07"
+  },
+  "ADSP/libsysmonquery_skel.so": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/libsysmonquery_skel.so",
+   "sha256": "7f3b5c8d78c8e8f793ba3c668015e8989ed28d24261e8a94f55649880bb7b483"
+  },
+  "ADSP/map_AVS_SHARED_LIBS_855.adsp.prodQ.txt": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/map_AVS_SHARED_LIBS_855.adsp.prodQ.txt",
+   "sha256": "43dc21ae8a81f3fd15250908cdc256b251ffd17749a388867fcf96011eaa76e3"
+  },
+  "ADSP/map_SHARED_LIBS_855.adsp.prodQ.txt": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/map_SHARED_LIBS_855.adsp.prodQ.txt",
+   "sha256": "e2621f47ad138f6a647c10d0b7743e96827fc8ba53df36bf8b0aca51adeefb6c"
+  },
+  "ADSP/mm_fluence_sb_module.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/mm_fluence_sb_module.so.1",
+   "sha256": "0620a2883bb80d1b4e232129ed9d6c47668ecf5991249b321c60f56e6cabf56c"
+  },
+  "ADSP/sm_fluence_sb_module.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/sm_fluence_sb_module.so.1",
+   "sha256": "0713c33adee651f76e777ab6314e2cb83516f61e7d03a436662c3a695aedae59"
+  },
+  "ADSP/smecns_v2_module_fv9.so.1": {
+   "pack": "Extensions/Subsystems/Audio/ADSP/smecns_v2_module_fv9.so.1",
+   "sha256": "4907cb96c73c10300ea999043f99e98cd31667f61405e1e10e1b6b0f39a87a82"
+  },
+  "qcadsp8250.mbn": {
+   "firmware": "qcadsp8250.mbn"
+  },
+  "qcsubsys_ext_adsp8250.inf": {
+   "pack": "Extensions/Subsystems/Audio/qcsubsys_ext_adsp8250.inf",
+   "patch": "subsystem-ext-audio__qcsubsys_ext_adsp8250.inf.f3d",
+   "sha256": "2276f5a08dc0a9dbe86cbdf89d288e0a5b1459b2acfc970c25e5e2cbcf736d06"
+  }
+ },
+ "subsystem-ext-sensors": {
+  "RSCS.bin": {
+   "pack": "Extensions/Subsystems/Sensors/RSCS.bin",
+   "sha256": "3a2f177a028536cb25b9010471363133e16fdeeec4434bbf511e11c226c100da"
+  },
+  "SDSP/cellinfo_tools.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/cellinfo_tools.so",
+   "sha256": "7318291d1dca95b4d7cdc703d5baf0b7a066fcb8dacfc6b0a394aef949cfcd97"
+  },
+  "SDSP/chre_app_oem.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/chre_app_oem.so",
+   "sha256": "120ddb70643ba50888d9cbdb209bd40f799495764e233a5897308e3a24a8cfde"
+  },
+  "SDSP/chre_app_sensor_cfg.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/chre_app_sensor_cfg.so",
+   "sha256": "1124ad83b3099e0617c40e4d4342a26018a1943a0d7f15f93966c62554c9542e"
+  },
+  "SDSP/chre_drv_loc.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/chre_drv_loc.so",
+   "sha256": "dc3cb14f8e262ef734d95e3d8ca974faba4b136e263e2f7cfe4c26bc6938d664"
+  },
+  "SDSP/chre_drv_modem.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/chre_drv_modem.so",
+   "sha256": "2a43122ae4ba636a0216aa1a9909394d05e665493c3d2ab8f694289576db69f6"
+  },
+  "SDSP/chre_drv_wifi.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/chre_drv_wifi.so",
+   "sha256": "0265e34e9b2a771efeee956cc31c86f9b4c71ca8c0079b4b7f1783e2c9213e88"
+  },
+  "SDSP/chre_pal.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/chre_pal.so",
+   "sha256": "069faf6234d84fc1c12fd810426bb9468924eb9704bf8aa4f565287273c22a4e"
+  },
+  "SDSP/fastrpc_shell_2": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/fastrpc_shell_2",
+   "sha256": "4c7c551ddc3744e78d27632136b3d1e35a424a70e9514a22b123cc1a5046618b"
+  },
+  "SDSP/libFastRPC_UTF_Forward_801s_sdm855_skel.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/libFastRPC_UTF_Forward_801s_sdm855_skel.so",
+   "sha256": "736476ed2ca05e50a87152445395d8c83df4d822767a172a7c68aeb1fb75c86b"
+  },
+  "SDSP/libchre_slpi_skel.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/libchre_slpi_skel.so",
+   "sha256": "512bfc08580e6a054ce198f0fa2da683a619f390cc85dc0184f17d9aae7fc88e"
+  },
+  "SDSP/libstabilitydomain_skel.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/libstabilitydomain_skel.so",
+   "sha256": "89cba6cd381bb266fc5c7c7241bf328298969f6d97d225093e4066e2b81c08a3"
+  },
+  "SDSP/libsysmon_skel.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/libsysmon_skel.so",
+   "sha256": "0500f787d1eae603f11165a7b8a050df95b702cce00684e087613aaed10884c9"
+  },
+  "SDSP/libsysmondomain_skel.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/libsysmondomain_skel.so",
+   "sha256": "97023a3b951f301d5a1d8b663d3c8b23cc02010b5b5ae8591f7246037ae526d7"
+  },
+  "SDSP/libsysmonquery_skel.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/libsysmonquery_skel.so",
+   "sha256": "c15e0a20537b4b2bd7b0339732747ff70dbac4ef9b2936949175aad0493c80d7"
+  },
+  "SDSP/lowi_client.so": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/lowi_client.so",
+   "sha256": "aca3ce923a44c9ea917ba7ff5ea8a9f9f6f192a46e49fe61c26cc56481e4235b"
+  },
+  "SDSP/map_SHARED_LIBS_AAAAAAAAQ.txt": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/map_SHARED_LIBS_AAAAAAAAQ.txt",
+   "sha256": "e6b14290b55a42136f2bc3e274bf0fb2377eb16732170e25343f1f4ba777335a"
+  },
+  "SDSP/map_SSC_SLPI_USER_AAAAAAAAQ.txt": {
+   "pack": "Extensions/Subsystems/Sensors/SDSP/map_SSC_SLPI_USER_AAAAAAAAQ.txt",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "qcslpi8250.mbn": {
+   "firmware": "qcslpi8250.mbn"
+  },
+  "qcsubsys_ext_scss8250.inf": {
+   "pack": "Extensions/Subsystems/Sensors/qcsubsys_ext_scss8250.inf",
+   "patch": "subsystem-ext-sensors__qcsubsys_ext_scss8250.inf.f3d",
+   "sha256": "87e9d520863b5a67967ff085d0f22366e7495c16fa6559375f9d9a74aed10c54"
+  }
+ },
+ "subsystem-sensors": {
+  "qcsubsys8250.inf": {
+   "pack": "Drivers/Subsystems/CombinedSubsystem/qcsubsys8250.inf",
+   "patch": "subsystem-sensors__qcsubsys8250.inf.f3d",
+   "sha256": "30ded51a798f56f270be78e4d222d8901b83768146f8960a660f49555154c3f2"
+  },
+  "qcsubsys8250.sys": {
+   "pack": "Drivers/Subsystems/CombinedSubsystem/qcsubsys8250.sys",
+   "patch": "subsystem-sensors__qcsubsys8250.sys.f3d",
+   "sha256": "0fec94bbffd815dd1b76838083bcefadcb65e5613e82bebfdfb695c176691f4b"
+  }
+ },
+ "system-cache": {
+  "qcsyscache8250.inf": {
+   "pack": "Drivers/SOC/System/CacheController/qcsyscache8250.inf",
+   "patch": "system-cache__qcsyscache8250.inf.f3d",
+   "sha256": "6bf61562e2d23c8e8573f9c2a5253fc873a7888111317a10481ad094e1e76a66"
+  },
+  "qcsyscache8250.sys": {
+   "pack": "Drivers/SOC/System/CacheController/qcsyscache8250.sys",
+   "sha256": "115a6021e902b25ae75b57200aee9c405b2f5a39582c6e61b0a560fdb8e4bca2"
+  }
+ },
+ "tftp": {
+  "QcTftpKmdf.inf": {
+   "pack": "Drivers/SOC/Transports/QcTftpKmdf.inf",
+   "patch": "tftp__QcTftpKmdf.inf.f3d",
+   "sha256": "5d211409e46dc3513a046cb83aa349b092cb600d5ff40ee0e534fc72e331ec06"
+  },
+  "QcTftpKmdf.sys": {
+   "pack": "Drivers/SOC/Transports/QcTftpKmdf.sys",
+   "sha256": "cf02866ecbea5bd0a0d443dc39142f7a7d86a57349890adab4ed85e6a819da90"
+  }
+ },
+ "tree": {
+  "QcTrEE8250.inf": {
+   "pack": "Drivers/SOC/TrEE/QcTrEE8250.inf",
+   "patch": "tree__QcTrEE8250.inf.f3d",
+   "sha256": "6933e2a3ef2a6f4893b5853012c27a7e8c0a0b47d62b38f92bca411677f3557b"
+  },
+  "QcTrEE8250.sys": {
+   "pack": "Drivers/SOC/TrEE/QcTrEE8250.sys",
+   "sha256": "e069be7deb5d0b978638e04d462ffd5ec6f93ed29a477e4cb75e78c24d293cc4"
+  },
+  "fingerpr.mbn": {
+   "pack": "Drivers/SOC/TrEE/fingerpr.mbn",
+   "sha256": "7090a9809e56ed7ff89a5063f847e7e8bae077c2cc67dfe9377f4c64dc7dd3cc"
+  },
+  "hdcp1.mbn": {
+   "pack": "Drivers/SOC/TrEE/hdcp1.mbn",
+   "sha256": "3b19e9b711afbf283ebd05e09d41e9be3a248d7bc7c151b34191a7dc9b050c36"
+  },
+  "hdcp2p2.mbn": {
+   "pack": "Drivers/SOC/TrEE/hdcp2p2.mbn",
+   "sha256": "6e232c712f12d4cb310900ee0bd75e0b56d0a8e66a427118398793508db2b0e2"
+  },
+  "hdcpsrm.mbn": {
+   "pack": "Drivers/SOC/TrEE/hdcpsrm.mbn",
+   "sha256": "1a4a39adb9079559f7fd774fad10e79431aeeb974aad700449ac4d8c2a0d6228"
+  },
+  "rtic.mbn": {
+   "pack": "Drivers/SOC/TrEE/rtic.mbn",
+   "sha256": "32df56864a8d3993dbe7ca00c72fe9cca51174124dbe0dc884e3d33f4c207dec"
+  }
+ }
+}

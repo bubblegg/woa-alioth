@@ -1,0 +1,32 @@
+# Status
+
+As used on one Poco F3 with Windows 11 22H2 (22621), December 2026.
+
+| Part | State |
+| --- | --- |
+| Display, brightness, 60 Hz, lower landscape resolutions | works |
+| GPU (Adreno 650): D3D11 and D3D12, ARM64, x86 and ARM32 apps | works |
+| Touch, touch keyboard on tap, automatic rotation | works |
+| Speakers, earpiece, microphone | works |
+| Wi-Fi (QCA6390) | works |
+| Bluetooth | works; acting as a Bluetooth LE peripheral is untested |
+| Battery level, charging, USB-C host and device mode, hubs that also charge | works; adding the charger to a hub later drops USB for about 2.5 s |
+| CPU speed and idle states, memory speed, temperatures | works |
+| Modern Standby | wakes up; not yet tested with the newest battery, USB-C and watchdog drivers |
+| Video | H.264 decoding in hardware works; HEVC gives wrong pictures above 256 pixels width; no VP9 (missing in the phone's firmware); encoding untested |
+| Hibernation, Fast Startup | hibernation **crashes**, both turned off by the setup |
+| Cameras, mobile network, fingerprint reader | not part of this kit |
+
+## What was checked
+- `boot.img` from this repository is byte for byte the image in daily use.
+- Third-party packages: the files are identical to the ones on the phone, apart from signatures and four INF files. Those now contain
+  values the phone has in its registry (firmware addresses, DSP restart behaviour) and install the audio DSP firmware by themselves.
+- Our drivers were compiled from this source and compared with the ones in use. The code is identical for most; `f3tsens`, `f3vts`,
+  `ft3658spi` and the PEP differ by a few bytes, explained by embedded paths and log texts. These builds have not run on a phone.
+- `first_boot.ps1 -Check` found nothing to change on the working phone, so the setup describes it completely.
+- **Never tried:** a fresh installation from start to finish, and any second phone.
+
+## Safety notes
+- `f3wdt` arms the watchdog in the power chip: if Windows hangs, the phone resets itself.
+- `f3typec` sets the charging current from what the charger advertises. An error there affects real hardware, so change it with care.
+- Do not read physical addresses by guesswork on this chip: some registers hang the whole phone.

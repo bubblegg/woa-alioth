@@ -1,0 +1,62 @@
+;
+; f3typec.inf - USB Type-C connector manager (UcmCx client) for the Poco F3 (SM8250 + PM8150B), UCP0 / ACPI\QCOM2575.
+; Replaces qcusbctcpm8250 (an SM8150 UcmTcpciCx client that fails with code 10 on the open-source QualcommPEP).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = UCM
+ClassGuid   = {e6f1aa1c-7f3b-4473-b2e8-c97d8ac71d53}
+Provider    = %ProviderName%
+CatalogFile = f3typec.cat
+DriverVer   = 12/22/2026,1.0.0.14
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+f3typec.sys = 1,,
+
+[Manufacturer]
+%ProviderName% = F3, NTarm64
+
+[F3.NTarm64]
+%DeviceDesc% = F3TypeC_Install, ACPI\QCOM2575
+
+[F3TypeC_Install.NT]
+CopyFiles = F3TypeC_CopyFiles
+
+[F3TypeC_CopyFiles]
+f3typec.sys
+
+[F3TypeC_Install.NT.Services]
+AddService = f3typec, 0x00000002, F3TypeC_Service
+
+[F3TypeC_Service]
+DisplayName   = %ServiceName%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3typec.sys
+Dependencies  = UcmCx
+AddReg        = F3TypeC_Params
+
+[F3TypeC_Params]
+HKR, Parameters, PollMs, 0x00010001, 300
+HKR, Parameters, Pd, 0x00010001, 1
+HKR, Parameters, TrySnk, 0x00010001, 1
+
+[F3TypeC_Install.NT.Wdf]
+KmdfService = f3typec, F3TypeC_WdfSect
+
+[F3TypeC_WdfSect]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+ProviderName = "F3 WoA"
+DiskName     = "f3typec install disk"
+DeviceDesc   = "USB Type-C Connector Manager (PM8150B)"
+ServiceName  = "F3 PM8150B Type-C connector manager"

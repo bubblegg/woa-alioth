@@ -1,0 +1,53 @@
+;
+; spi5stub.inf - placeholder driver for \_SB.SPI5 (ACPI\QCOM250E): starts the device, never touches hardware.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = spi5stub.cat
+DriverVer   = 12/04/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+spi5stub.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Stub_Inst, ACPI\QCOM250E
+
+[Stub_Inst.NT]
+CopyFiles = Stub_Files
+
+[Stub_Files]
+spi5stub.sys
+
+[Stub_Inst.NT.Services]
+AddService = spi5stub, 0x00000002, Stub_Svc
+
+[Stub_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\spi5stub.sys
+
+[Stub_Inst.NT.Wdf]
+KmdfService = spi5stub, Stub_Wdf
+
+[Stub_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "f3proj"
+Disk = "spi5stub install disk"
+Desc = "QUP0 SE4 SPI placeholder (touch bus)"

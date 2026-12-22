@@ -1,0 +1,50 @@
+# Building the kit
+
+Needed: Windows 10/11 x64 PC, Python 3.10+, several GB of free space.
+
+## 1. Compiler and tools
+- Visual Studio (Community is enough) with *MSVC ARM64 build tools*. It is found automatically; `WOA_MSVC` overrides the version.
+- These NuGet packages, version 10.0.28000.x, each unpacked (they are zip files) into a folder with its lower-case name below `sdk`
+  (or anywhere else, with the environment variable `WOA_SDK` pointing there): `microsoft.windows.sdk.cpp`,
+  `microsoft.windows.sdk.cpp.arm64`, `microsoft.windows.sdk.cpp.x64`, `microsoft.windows.sdk.buildtools`,
+  `microsoft.windows.wdk.arm64`, `microsoft.windows.wdk.x64`
+
+## 2. Third-party files (not included)
+| What | Where |
+| --- | --- |
+| Driver pack | `git clone -c core.autocrlf=false https://github.com/WOA-Project/windows_silicon_qcom_kona` (or its ZIP, unpacked), commit `22221a09e02cb7054792427af60299b1c34d3c3e`. Read its `LICENSE.md` |
+| `Mu-alioth-0.img` | [Mu-Silicium release v4.2](https://github.com/Project-Silicium/Mu-Silicium/releases/tag/v4.2) |
+| Wi-Fi driver | Microsoft Update Catalog, Qualcomm QCA639x driver 1.0.1760.20 for ARM64 (contains `qcwlan6800sc8180.inf`), unpacked with `expand -F:*` |
+| Firmware | your phone or the official fastboot ROM, see below |
+
+The build stops if the pack or the image is another version than the one this was made with.
+
+**Firmware.** Put into one folder: `modem.img` (partition `modem_a`, or `NON-HLOS.bin` of the ROM), `bluetooth.img`
+(`bluetooth_a`, or `BTFM.bin`), and from the vendor partition `vendor\firmware\a650_zap.*` and `vendor\etc\sensors\config\*.json`. Then:
+
+```
+python -I vendor\get_firmware.py <that folder> fw
+```
+
+## 3. Certificates (once)
+Windows only loads these drivers if they are signed by a certificate the phone trusts. This makes your own:
+
+```
+powershell -ExecutionPolicy Bypass -File build\make_certs.ps1
+```
+
+Private keys stay in your Windows certificate store. Never share them: whoever has them can sign drivers your phone trusts.
+
+## 4. Kit
+
+```
+python -I build\assemble.py --pack <windows_silicon_qcom_kona> --mu <Mu-alioth-0.img> --firmware fw --wifi <wifi folder> --out <new folder>
+```
+
+It compiles our drivers, builds `boot.img` (and reports whether it is identical to the tested image), patches and checks the
+packages, and signs everything. **Do not publish the kit**: it contains Qualcomm, Xiaomi and Microsoft files.
+
+## Changing things
+- One driver: `python -I build\build_drivers.py out f3batt`
+- A patched vendor file: `python -I build\f3delta.py make <original> <changed> <patch>`, then update its SHA-256 in `vendor\packages.json`
+- ACPI tables: `uefi\dsdt-tools` holds the scripts the DSDT changes were made with; `uefi\transplant_acpi.py` puts tables into an image

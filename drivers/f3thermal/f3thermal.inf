@@ -1,0 +1,34 @@
+; f3thermal.inf - Poco F3 (alioth) Qualcomm-style thermal zones that have no temperature source under Windows here.
+; acpi.sys treats a ThermalZone WITH a _HID as a plain device (no _TMP/_PSV/_CRT handling), so these get the inbox
+; NO_DRV install (no function driver) only to stop them showing as unknown devices:
+;   TZ11 QCOM25BF  modem junction (needs the modem)        TZ31 QCOM255F / TZ32 QCOM2561  Qualcomm ADC zones
+; The working zones (TSENS TZ0-TZ99, PMIC thermistors TZPM/TZS1/...) have no _HID in the patched DSDT
+; (tools\aml_tsens_tmp.py, tools\aml_vts.py) and use the inbox ACPI\ThermalZone install.
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Prov%
+CatalogFile = f3thermal.cat
+DriverVer   = 12/08/2026,1.0.0.2
+PnpLockdown = 1
+
+[Manufacturer]
+%Prov% = F3, NTarm64
+
+[F3.NTarm64]
+%TZ.Desc% = TZ_Inst, ACPI\QCOM255F
+%TZ.Desc% = TZ_Inst, ACPI\QCOM2561
+%TZ.Desc% = TZ_Inst, ACPI\QCOM25BF
+
+[TZ_Inst.NT]
+Include = machine.inf
+Needs   = NO_DRV
+
+[TZ_Inst.NT.Services]
+Include = machine.inf
+Needs   = NO_DRV.Services
+
+[Strings]
+Prov    = "F3 WoA"
+TZ.Desc = "ACPI Thermal Zone placeholder (alioth)"

@@ -1,0 +1,59 @@
+;
+; f3tsens.inf - Poco F3 (alioth) TSENS thermal sensors, interrupt driven.
+;   ACPI\F3TS0001  TSENS controller (TM0/TM1 registers, upper/lower threshold interrupts)
+;   ACPI\F3TZ0001  per-zone sensor device; ACPI thermal zones point at it with the Microsoft thermal _DSM
+;                  (function 2); the driver answers IOCTL_THERMAL_READ_TEMPERATURE.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = f3tsens.cat
+DriverVer   = 12/08/2026,1.0.0.6
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3tsens.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%CtlDesc%  = Ts_Inst, ACPI\F3TS0001
+%ZoneDesc% = Ts_Inst, ACPI\F3TZ0001
+
+[Ts_Inst.NT]
+CopyFiles = Ts_Files
+
+[Ts_Files]
+f3tsens.sys
+
+[Ts_Inst.NT.Services]
+AddService = f3tsens, 0x00000002, Ts_Svc
+
+[Ts_Svc]
+DisplayName   = %SvcDesc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3tsens.sys
+
+[Ts_Inst.NT.Wdf]
+KmdfService = f3tsens, Ts_Wdf
+
+[Ts_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg      = "f3proj"
+Disk     = "f3tsens install disk"
+CtlDesc  = "Poco F3 TSENS controller"
+ZoneDesc = "Poco F3 TSENS zone sensor"
+SvcDesc  = "Poco F3 TSENS thermal sensor driver"

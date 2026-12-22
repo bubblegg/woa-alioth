@@ -1,0 +1,3 @@
+Upstream: https://github.com/NikkaGames/QualcommPEP branch sm8845 commit 164141a5701c62505270f691c1fef805711ca279
+This folder adds the SM8250 (alioth) port and further changes. README.md and docs\ are upstream's and describe SM8845;
+build it with build\build_drivers.py of this repository.

@@ -1,0 +1,59 @@
+; f3nodrv.inf - Poco F3 (alioth, Mu-Silicium v4.2 DSDT): ACPI placeholder devices that need no driver here.
+; Each is a Qualcomm service/modem stub with no _DEP dependents, no _CRS and no _PS0, so a null function driver
+; (machine.inf NO_DRV, like the inbox ACPI placeholders) only clears Code 28 and changes nothing else.
+; Kept out on purpose (something depends on them, they own resources, or they get a real driver later):
+;   UAR7/UARD QCOM2516 (Bluetooth UART), IPCC QCOM25C2, SBTD QCOM25E5, SCSS QCOM251F, NSP0 QCOM25B0,
+;   QDIG QCOM2513, QDSS QCOM2556, CFSA FSA04480 (USB-C audio switch), SSDE.
+; DriverVer is deliberately old so any real driver package for these IDs outranks this one.
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Prov%
+CatalogFile = f3nodrv.cat
+DriverVer   = 01/01/2000,1.0.0.1
+PnpLockdown = 1
+
+[Manufacturer]
+%Prov% = F3, NTarm64
+
+[F3.NTarm64]
+%WLDS% = NoDrv, ACPI\QCOM25D0
+%TLOG% = NoDrv, ACPI\QCOM25E4
+%SARM% = NoDrv, ACPI\QCOM25E2
+%CSEC% = NoDrv, ACPI\QCOM25A8
+%QCDB% = NoDrv, ACPI\QCOM25DE
+%QCSK% = NoDrv, ACPI\QCOM25AC
+%USBA% = NoDrv, ACPI\QCOM2586
+%SERB% = NoDrv, ACPI\QCOM05B2
+%MPA%  = NoDrv, ACPI\QCOM05B4
+%MBJ0% = NoDrv, ACPI\QCOM05B6
+%MBS1% = NoDrv, ACPI\QCOM05BB
+%MBS2% = NoDrv, ACPI\QCOM05BC
+%MSKN% = NoDrv, ACPI\QCOM05BE
+%MJCT% = NoDrv, ACPI\QCOM05BF
+
+[NoDrv.NT]
+Include = machine.inf
+Needs   = NO_DRV
+
+[NoDrv.NT.Services]
+Include = machine.inf
+Needs   = NO_DRV.Services
+
+[Strings]
+Prov = "F3 WoA"
+WLDS = "Qualcomm WLAN placeholder (WLDS)"
+TLOG = "Qualcomm telemetry log placeholder (TLOG)"
+SARM = "Qualcomm SAR manager placeholder (SARM)"
+CSEC = "Qualcomm security placeholder (CSEC)"
+QCDB = "Qualcomm debug placeholder (QCDB)"
+QCSK = "Qualcomm placeholder (QCSK)"
+USBA = "Qualcomm USB audio placeholder (USBA)"
+SERB = "Qualcomm modem placeholder (SERB)"
+MPA  = "Qualcomm modem placeholder (MPA)"
+MBJ0 = "Qualcomm modem placeholder (MBJ0)"
+MBS1 = "Qualcomm modem placeholder (MBS1)"
+MBS2 = "Qualcomm modem placeholder (MBS2)"
+MSKN = "Qualcomm modem placeholder (MSKN)"
+MJCT = "Qualcomm modem placeholder (MJCT)"

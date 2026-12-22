@@ -1,0 +1,72 @@
+;
+; f3wdt.inf - Poco F3 (alioth) PM8150 PMIC hardware watchdog (v4; APSS WDT only forced off) (ACPI\F3WD0001, DSDT \_SB.WDT0 from tools\aml_wdt.py).
+; Resets the phone when Windows hangs or a shutdown/restart hangs; disabled at bug check so dumps complete.
+; Way out: Services\f3wdt\Parameters\Enable = 0 (offline hive edit) or IOCTL 0x8F3D2010 ARM 0.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = f3wdt.cat
+DriverVer   = 12/22/2026,1.0.0.7
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3wdt.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Wdt_Inst, ACPI\F3WD0001
+
+[Wdt_Inst.NT]
+CopyFiles = Wdt_Files
+
+[Wdt_Files]
+f3wdt.sys
+
+[Wdt_Inst.NT.HW]
+AddReg = Wdt_Security
+
+[Wdt_Security]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+
+[Wdt_Inst.NT.Services]
+AddService = f3wdt, 0x00000002, Wdt_Svc
+
+[Wdt_Svc]
+DisplayName   = %SvcDesc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3wdt.sys
+AddReg        = Wdt_Params
+
+[Wdt_Params]
+HKR, Parameters, Enable,     0x00010003, 1
+HKR, Parameters, TimeoutSec, 0x00010003, 30
+HKR, Parameters, PetMs,      0x00010003, 2000
+
+[Wdt_Inst.NT.Wdf]
+KmdfService = f3wdt, Wdt_Wdf
+
+[Wdt_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg     = "f3proj"
+Disk    = "f3wdt install disk"
+Desc    = "Poco F3 hardware watchdog"
+SvcDesc = "Poco F3 hardware watchdog driver"
+
+
+
+

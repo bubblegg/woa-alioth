@@ -1,0 +1,55 @@
+;
+; cs35l41amp.inf - Poco F3 (alioth) CS35L41 speaker amp helper: reset release, I2C register access, InitSeq on D0.
+; ACPI\CS35L41 = \_SB.ADSP.ADCM.AUDD.SPK0 (I2C4 0x41) / SPK1 (I2C4 0x40).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = cs35l41amp.cat
+DriverVer   = 12/06/2026,1.0.0.5
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+cs35l41amp.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Amp_Inst, ACPI\CS35L41
+
+[Amp_Inst.NT]
+CopyFiles = Amp_Files
+
+[Amp_Files]
+cs35l41amp.sys
+
+[Amp_Inst.NT.Services]
+AddService = cs35l41amp, 0x00000002, Amp_Svc
+
+[Amp_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\cs35l41amp.sys
+
+[Amp_Inst.NT.Wdf]
+KmdfService = cs35l41amp, Amp_Wdf
+
+[Amp_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "f3proj"
+Disk = "cs35l41amp install disk"
+Desc = "Poco F3 Speaker Amplifier (CS35L41)"
+

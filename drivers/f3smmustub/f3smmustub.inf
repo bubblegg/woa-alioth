@@ -1,0 +1,61 @@
+;
+; f3smmustub.inf v2 - f3stub.sys (do-nothing KMDF) as the function driver of MMU0 / IMM0 / IMM1. The Kona qcsmmu hangs alioth
+; (kills USB/UFS DMA); NO_DRV (v1) starts the devices but acpi.sys then still holds their _DEP dependents (ARPC, ADSP).
+; v3: also ARPC (QCOM255C), which ADSP lists in _DEP.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = f3smmustub.cat
+DriverVer   = 12/05/2026,1.0.0.3
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3stub.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Stub_Inst, ACPI\VEN_QCOM&DEV_2509&SUBSYS_MTP08250&REV_0002
+%Desc2% = Stub_Inst, ACPI\QCOM258F
+%Desc3% = Stub_Inst, ACPI\QCOM255C
+
+[Stub_Inst.NT]
+CopyFiles = Stub_Files
+
+[Stub_Files]
+f3stub.sys
+
+[Stub_Inst.NT.Services]
+AddService = f3stub, 0x00000002, Stub_Svc
+
+[Stub_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3stub.sys
+
+[Stub_Inst.NT.Wdf]
+KmdfService = f3stub, Stub_Wdf
+
+[Stub_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "f3proj"
+Disk = "f3smmustub install disk"
+Desc = "SMMU (alioth stub, firmware-managed)"
+Desc2 = "IOMMU client (alioth stub)"
+Desc3 = "FastRPC (alioth stub; Kona qcadsprpc fails code 31 without the IOMMU)"
+
+

@@ -1,0 +1,64 @@
+;
+; ft3658spi.inf - Poco F3 (alioth) FT3658U touch screen over QUP0 SE4 GENI SPI.
+; Stack: ACPI\FTTS3658 PDO (\_SB.TSC1) -> ft3658spi (lower filter, does the work) -> mshidkmdf -> hidclass
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Mfg%
+CatalogFile = ft3658spi.cat
+DriverVer   = 12/04/2026,1.0.0.3
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+ft3658spi.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Ft_Inst, ACPI\FTTS3658
+
+[Ft_Inst.NT]
+Include   = MsHidKmdf.inf
+Needs     = MsHidKmdf.NT
+CopyFiles = Ft_Files
+
+[Ft_Files]
+ft3658spi.sys
+
+[Ft_Inst.NT.HW]
+AddReg = Ft_HW_AddReg
+
+[Ft_HW_AddReg]
+HKR,,"LowerFilters",0x00010000,"ft3658spi"
+
+[Ft_Inst.NT.Services]
+Include    = MsHidKmdf.inf
+Needs      = MsHidKmdf.NT.Services
+AddService = ft3658spi,, Ft_Svc
+
+[Ft_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ft3658spi.sys
+
+[Ft_Inst.NT.Wdf]
+KmdfService = ft3658spi, Ft_Wdf
+
+[Ft_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "f3proj"
+Disk = "ft3658spi install disk"
+Desc = "Poco F3 Touch Screen (FT3658U)"
