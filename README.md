@@ -1,8 +1,7 @@
 # Windows 11 on the Poco F3 (alioth, Snapdragon 870 / SM8250)
 
 Sources, patches and build scripts for a complete Windows on ARM setup on the Xiaomi Poco F3 (`alioth`):
-boot image, drivers, and a setup that ends with a usable tablet-like Windows, including the touch keyboard that
-pops up when a text field is tapped.
+boot image, drivers and phone setup.
 
 **There are no ready binaries here.** Most drivers are Qualcomm's and the firmware is Xiaomi's, and we have no right to
 redistribute either. This repository holds our own code plus small patches (`.f3d`). The build script combines them with files
@@ -13,6 +12,16 @@ setup scripts.
 > which weakens its protection against malicious drivers. **A fresh installation with this kit has not been tested yet**;
 > the kit was only compared with the phone it was developed on. See [docs/STATUS.md](docs/STATUS.md).
 
+## What works
+- Display, GPU (Direct3D 11 and 12) and hardware H.264 video
+- Touch screen, automatic rotation, and a touch keyboard that pops up when you tap a text field
+- Speakers, earpiece and microphone
+- Wi-Fi, Bluetooth, and USB-C including hubs
+- Battery, charging and Modern Standby
+
+Hibernation crashes, and cameras and mobile network are not supported. Details: [docs/STATUS.md](docs/STATUS.md)
+
+## What is in here
 | Folder | Content |
 | --- | --- |
 | `drivers/` | our drivers (battery, USB-C, touch, amplifier, microphone codec, Bluetooth, UART, PCIe, temperatures, watchdog) and the PEP (power management, based on [QualcommPEP](https://github.com/NikkaGames/QualcommPEP)) |
@@ -21,6 +30,7 @@ setup scripts.
 | `setup/` | runs on the phone: device settings, sensors, sound formats, touch keyboard |
 | `build/` | compiler settings, patch tool, certificates, kit assembly |
 
+## Getting started
 1. [docs/BUILD.md](docs/BUILD.md): make the kit
 2. [docs/INSTALL.md](docs/INSTALL.md): put it on the phone
 3. [docs/STATUS.md](docs/STATUS.md): what works and what does not
