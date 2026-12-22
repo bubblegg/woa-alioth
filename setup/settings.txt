@@ -21,6 +21,9 @@ ACPI\QCOM25E0|*|SubsystemLoad\WCNSS|MemoryReservation|0
 ADSP\VEN_QCOM&DEV_2510&SUBSYS_MTP08250|&0$|SLM1|BamBaseAddr|0x03A84000
 ACPI\QCOM251B|*||WaitForVolStartupAppComplete|0
 #
+# USB-C: device and host role both follow the cable (Windows' own extension INF sets 1 when it is picked instead of f3ursext)
+ACPI\QCOM258B|*||RoleSwitchMode|3
+#
 # Audio adapter, on top of audio_values.txt: speaker = ACDB device 71, earpiece = 70, both 16 bit
 AUDD\VEN_QCOM&DEV_252C&SUBSYS_MTP08250|*|QCAUD\TopologySpeaker\Device0|DeviceID|71
 AUDD\VEN_QCOM&DEV_252C&SUBSYS_MTP08250|*|QCAUD\TopologySpeaker\Device0|NumConfig|1

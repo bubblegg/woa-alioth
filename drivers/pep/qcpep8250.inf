@@ -76,4 +76,5 @@ QC = "Nikka"
 DiskId1 = "Qualcomm Power Management Controller Disk"
 PepDevice.DeviceDesc = "Qualcomm Power Engine Plug-in Device (SM8250)"
 pep.SVCDESC = "Qualcomm Power Engine Plug-in Driver"
+REG_BINARY = 0x00000001
 REG_DWORD = 0x00010001

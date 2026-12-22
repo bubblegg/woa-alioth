@@ -26,6 +26,9 @@ if (-not $Check) {
     Say "pass $pass"; Start-Sleep 45      # let the devices of this start appear
 }
 
+# 0. devices that Windows gave another driver than ours
+foreach ($l in & "$Dir\own_drivers.ps1" -Check:$Check) { $script:changed++; Say $l }
+
 # 1. device settings: the audio table first, then our corrections on top
 $want = [ordered]@{}
 $aud = 'AUDD\VEN_QCOM&DEV_252C&SUBSYS_MTP08250'

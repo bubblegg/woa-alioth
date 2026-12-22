@@ -704,7 +704,7 @@
   "qcsmmu8250.inf": {
    "pack": "Drivers/SOC/SMMU/qcsmmu8250.inf",
    "patch": "smmu__qcsmmu8250.inf.f3d",
-   "sha256": "e05100daa5abb0d39ba5ce7f80f32bbd88bb3e4a7d4b8c40c2611f47a02179e9"
+   "sha256": "68936aace74d17b771ab80ad9ab9edeaaaf5ad5d2bfba08314d275206bacc053"
   },
   "qcsmmu8250.sys": {
    "pack": "Drivers/SOC/SMMU/qcsmmu8250.sys",

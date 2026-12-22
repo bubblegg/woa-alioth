@@ -121,6 +121,9 @@ def main():
     wr(os.path.join(sd, 'persist', 'sensors', 'registry', 'registry', 'keep.txt'), b'the sensor DSP writes its registry here\r\n')
     dll = os.path.join(st, 'HalExtQCTimer.dll'); shutil.move(os.path.join(drv, 'halext-qctimer', 'HalExtQCTimer.dll'), dll); shutil.rmtree(os.path.join(drv, 'halext-qctimer')); sign.remove(os.path.join(drv, 'halext-qctimer', 'HalExtQCTimer.dll'))
 
+    # a %name% missing in [Strings] does not stop Windows, it silently stores a wrong value (once: no CPU clock control)
+    if subprocess.run([sys.executable, '-I', os.path.join(R, 'build', 'inf_check.py'), drv]).returncode: sys.exit('INF check failed')
+
     # signing: embedded signature for everything we built or patched, then one catalog per package
     th = lambda n: open(os.path.join(R, 'signing', n)).read().strip()
     bt = os.path.join(T.SDK, 'microsoft.windows.sdk.buildtools', 'bin', T.VER, 'x64', 'signtool.exe'); ic = os.path.join(T.SDK, 'microsoft.windows.wdk.x64', 'c', 'bin', T.VER, 'x86', 'Inf2Cat.exe')

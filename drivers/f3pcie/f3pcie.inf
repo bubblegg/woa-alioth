@@ -66,6 +66,9 @@ HKR, Parameters, Mode, 0x00010003, 2
 HKR, Parameters, HoldMs, 0x00010003, 0
 ; PowerOffMs: WLAN_EN/BT_EN held low this long before power-up (full QCA6390 power cycle each boot), 0 = no cycle
 HKR, Parameters, PowerOffMs, 0x00010003, 200
+; WatchMs / WatchBusy: diagnostics that keep reading the link registers after every start (code default 40 s, busy): off
+HKR, Parameters, WatchMs, 0x00010003, 0
+HKR, Parameters, WatchBusy, 0x00010003, 0
 
 [Pcie_Inst.NT.Wdf]
 KmdfService = f3pcie, Pcie_Wdf
