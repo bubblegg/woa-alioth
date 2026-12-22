@@ -106,7 +106,7 @@ def main(src, dst):
         for f in js: shutil.copyfile(os.path.join(cfg, f), os.path.join(dst, 'sensors', f))
     ok = True
     for n, h in tested.items():
-        s = 'MISSING' if n not in got else 'same as tested' if hashlib.sha256(got[n]).hexdigest() == h else f'DIFFERENT from the tested version ({TESTED}); this part may not work'
+        s = 'MISSING' if n not in got else 'same as tested' if hashlib.sha256(got[n]).hexdigest() == h else f'not tested with this version (tested: {TESTED}), continuing anyway; please report whether it works'
         ok &= n in got; print(f'{n:16} {s}')
     print(f'{"sensors":16} {len(js)} configuration files' if js else f'{"sensors":16} MISSING'); return ok and bool(js)
 

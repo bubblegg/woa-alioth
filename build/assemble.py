@@ -143,8 +143,10 @@ def main():
         if not w: sys.exit('--wifi: qcwlan6800sc8180.inf not found')
         shutil.copytree(w[0], os.path.join(drv, 'wifi'))
     for n in ('f3_test.cer', 'f3_halext.cer'): shutil.copy(os.path.join(R, 'signing', n), st)
+    other = [n for n, x in json.load(open(os.path.join(R, 'vendor', 'firmware.json'))).items() if h(fw(n)) != x]
     n = sum(len(f) for _, _, f in os.walk(out)); size = sum(os.path.getsize(os.path.join(d, x)) for d, _, f in os.walk(out) for x in f)
     print(f'kit ready in {out}: {len(os.listdir(drv))} driver packages, {len(v)} audio values, {n} files, {size >> 20} MB' + ('' if a.wifi else '  (no Wi-Fi driver: see docs\\INSTALL.md)'))
+    if other: print('NOTE: not tested with this firmware version, the kit was built anyway: ' + ', '.join(other) + '\n      Please report whether it works, with your exact MIUI version.')
 
 
 if __name__ == '__main__':

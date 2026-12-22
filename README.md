@@ -1,6 +1,6 @@
 # Windows 11 on the Poco F3 (alioth, Snapdragon 870 / SM8250)
 
-Sources, patches and build scripts for a complete Windows on ARM setup on the Xiaomi Poco F3 (`alioth`):
+Sources, patches and build scripts for a complete Windows on ARM (WoA) setup on the Xiaomi Poco F3 (`alioth`):
 boot image, drivers and phone setup.
 
 **There are no ready binaries here.** Most drivers are Qualcomm's and the firmware is Xiaomi's, and we have no right to

@@ -39,7 +39,7 @@ python -I vendor\get_firmware.py <that folder> fw
 ```
 
 The script takes everything the drivers need out of these files (audio DSP, sensor DSP, video, GPU, Bluetooth, sensor settings) and says for
-each one whether it is `same as tested`. If one differs, the kit is still built, but that part may not work. You can instead give the script the files
+each one whether it is `same as tested`. If one differs, you get a note and everything continues: it may well work, it just has not been tried. Please report the result. You can instead give the script the files
 of the tested ROM. That needs no flashing, but is untested on phones with another release. **Do not flash another region's ROM for this**, and never
 lock the bootloader on one: that can brick the phone.
 
