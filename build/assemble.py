@@ -23,6 +23,8 @@ R = T.REPO
 OWN = {'cs35l41amp': {}, 'f3batt': {}, 'f3bt': {}, 'f3uart': {}, 'f3ptcc': {}, 'f3tsens': {}, 'f3typec': {}, 'f3vts': {}, 'f3wdt': {}, 'ft3658spi': {}, 'spi5stub': {},
        'f3pcie': {'f3pcie.sys': 'f3pcie.sys', 'f3pcieb.sys': 'f3pcie.sys'}, 'f3smmustub': {'f3stub.sys': 'spi5stub.sys'}, 'pep': {'qcpep.sys': 'qcpep.sys'},
        'f3btnkbd': None, 'f3nodrv': None, 'f3thermal': None, 'f3ursext': None}
+# drivers that compete with one of Windows' own: added on the phone once our certificate is trusted (setup\machine_setup.ps1)
+PHONE = ('f3typec', 'f3ursext', 'f3btnkbd', 'gpu')
 BT = ('htbtfw10.tlv', 'htbtfw20.tlv', 'htnv10.bin', 'htnv20.bin')
 SOC0 = {'hw_platform': 'ALIOTH', 'platform_subtype': 'Unknown', 'platform_subtype_id': '0', 'platform_version': '65536', 'soc_id': '356', 'revision': '2.1'}
 SNS_REG = ['version=4'] + [f'file={n}=/sys/devices/soc0/{n}' for n in ('hw_platform', 'platform_subtype', 'platform_subtype_id', 'platform_version', 'soc_id', 'revision')] + \
@@ -41,23 +43,6 @@ def inf_text(b):
 
 def cat_name(inf):
     m = re.search(r'(?im)^\s*CatalogFile(?:\.\w+)?\s*=\s*"?([^";\r\n]+?)"?\s*(;.*)?$', inf_text(rd(inf))); return m and m.group(1).strip()
-
-
-def audio_values(inf):
-    """The audio adapter's settings (path|name|D or S|value) out of the pack's own INF: Windows does not apply that extension INF here."""
-    t = re.sub(r'\\\s*\r?\n', '', inf_text(rd(inf))); sec = ''; st = {}; rows = []; out = []
-    for l in t.splitlines():
-        l = re.sub(r';(?=(?:[^"]*"[^"]*")*[^"]*$).*', '', l).strip()
-        if re.match(r'\[.+\]$', l): sec = l[1:-1].lower(); continue
-        if sec == 'strings' and '=' in l:
-            k, v = l.split('=', 1); st[k.strip().strip('"').lower()] = v.strip().strip('"')
-        elif sec == 'audiohw_addreg' and l: rows.append(l)
-    for l in rows:
-        f = [re.sub(r'%([^%]+)%', lambda m: st.get(m.group(1).lower(), m.group(0)), x.strip().strip('"')) for x in l.split(',', 4)]
-        if len(f) < 5 or f[0].upper() != 'HKR': continue
-        fl = int(f[3], 0) if f[3] else 0
-        out.append(f'{f[1].strip(chr(92))}|{f[2]}|' + (f'D|{int(f[4], 0)}' if fl & 0x10001 == 0x10001 else f'S|{f[4]}'))
-    return out
 
 
 def sensor_package(d, js):
@@ -108,10 +93,8 @@ def main():
         for n, s in ({pk + '.sys': pk + '.sys'} if m == {} else m or {}).items(): p = os.path.join(drv, pk, n); wr(p, rd(os.path.join(sysd, s))); sign.append(p)
     for n in BT: wr(os.path.join(drv, 'f3bt', n), fw(n))
 
-    # phone setup: scripts, settings, sensor files, timer extension
+    # phone setup: scripts, sensor files
     st = os.path.join(out, 'setup'); shutil.copytree(os.path.join(R, 'setup'), st)
-    mtp = glob.glob(os.path.join(drv, 'audio-miniport-mtp', '*.inf'))[0]
-    v = audio_values(mtp); wr(os.path.join(st, 'audio_values.txt'), ('\r\n'.join(v) + '\r\n').encode())
     js = {f: fw(os.path.join('sensors', f)) for f in sorted(os.listdir(os.path.join(a.firmware, 'sensors')))}; sensor_package(os.path.join(drv, 'sensors-config'), js)
     sd = os.path.join(st, 'fastRPC')
     for f, b in js.items(): wr(os.path.join(sd, 'vendor', 'etc', 'sensors', 'config', f), b)
@@ -119,7 +102,8 @@ def main():
     for n, s in SOC0.items(): wr(os.path.join(sd, 'sys', 'devices', 'soc0', n), (s + '\n').encode())
     os.makedirs(os.path.join(sd, 'persist', 'sensors', 'registry', 'registry'))
     wr(os.path.join(sd, 'persist', 'sensors', 'registry', 'registry', 'keep.txt'), b'the sensor DSP writes its registry here\r\n')
-    dll = os.path.join(st, 'HalExtQCTimer.dll'); shutil.move(os.path.join(drv, 'halext-qctimer', 'HalExtQCTimer.dll'), dll); shutil.rmtree(os.path.join(drv, 'halext-qctimer')); sign.remove(os.path.join(drv, 'halext-qctimer', 'HalExtQCTimer.dll'))
+    # the timer extension belongs to the PEP package and needs its own certificate
+    q = os.path.join(drv, 'halext-qctimer', 'HalExtQCTimer.dll'); dll = os.path.join(drv, 'pep', 'HalExtQCTimer.dll'); sign.remove(q); shutil.move(q, dll); shutil.rmtree(os.path.dirname(q))
 
     # a %name% missing in [Strings] does not stop Windows, it silently stores a wrong value (once: no CPU clock control)
     if subprocess.run([sys.executable, '-I', os.path.join(R, 'build', 'inf_check.py'), drv]).returncode: sys.exit('INF check failed')
@@ -131,7 +115,7 @@ def main():
     def signtool(files, t):
         r = subprocess.run([bt, 'sign', '/q', '/fd', 'sha256', '/sha1', t, '/s', 'My'] + files, capture_output=True, text=True)
         if r.returncode: sys.exit('signtool failed\n' + r.stdout + r.stderr)
-    signtool(sign, th('thumbprint.txt')); signtool([dll], th('halext_thumbprint.txt'))
+    signtool(sign, th('thumbprint.txt')); signtool([dll], th('halext_thumbprint.txt'))   # before the catalogs, one of them covers it
 
     def catalog(pk):
         d = os.path.join(drv, pk); infs = glob.glob(os.path.join(d, '*.inf')); want = {cat_name(i).lower() for i in infs}
@@ -145,10 +129,12 @@ def main():
         w = [os.path.dirname(p) for p in glob.glob(os.path.join(a.wifi, '**', 'qcwlan6800sc8180.inf'), recursive=True)]
         if not w: sys.exit('--wifi: qcwlan6800sc8180.inf not found')
         shutil.copytree(w[0], os.path.join(drv, 'wifi'))
+    npk = len(os.listdir(drv)); os.makedirs(os.path.join(out, 'drivers_phone'))
+    for pk in PHONE: shutil.move(os.path.join(drv, pk), os.path.join(out, 'drivers_phone', pk))
     for n in ('f3_test.cer', 'f3_halext.cer'): shutil.copy(os.path.join(R, 'signing', n), st)
     other = [n for n, x in json.load(open(os.path.join(R, 'vendor', 'firmware.json'))).items() if h(fw(n)) != x]
     n = sum(len(f) for _, _, f in os.walk(out)); size = sum(os.path.getsize(os.path.join(d, x)) for d, _, f in os.walk(out) for x in f)
-    print(f'kit ready in {out}: {len(os.listdir(drv))} driver packages, {len(v)} audio values, {n} files, {size >> 20} MB' + ('' if a.wifi else '  (no Wi-Fi driver: see docs\\INSTALL.md)'))
+    print(f'kit ready in {out}: {npk} driver packages, {n} files, {size >> 20} MB' + ('' if a.wifi else '  (no Wi-Fi driver: see docs\\INSTALL.md)'))
     if other: print('NOTE: not tested with this firmware version, the kit was built anyway: ' + ', '.join(other) + '\n      Please report whether it works, with your exact MIUI version.')
 
 

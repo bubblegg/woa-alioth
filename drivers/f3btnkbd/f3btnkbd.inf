@@ -4,15 +4,14 @@
 ; use Col01, but with kbdhid on it Windows counts a keyboard as attached and the touch keyboard never shows
 ; on its own. Col01 gets no function driver here (machine.inf NO_DRV), so no keyboard interface appears;
 ; Col02/Col03 keep their inbox drivers, so volume and power keys are unaffected.
-; The inbox keyboard.inf outranks a test-signed package, so this one is installed with a forced update
-; (f3btnkbd_install.ps1) and stays until the device's driver is chosen again.
+; It beats the inbox keyboard.inf only if our certificate is trusted when this package is added (setup\machine_setup.ps1).
 [Version]
 Signature   = "$WINDOWS NT$"
 Class       = System
 ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider    = %Prov%
 CatalogFile = f3btnkbd.cat
-DriverVer   = 12/06/2026,1.0.0.1
+DriverVer   = 12/22/2026,1.0.0.3
 PnpLockdown = 1
 
 [Manufacturer]

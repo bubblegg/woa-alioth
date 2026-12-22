@@ -129,7 +129,8 @@
  "audio-miniport-mtp": {
   "qcaudminiportMTP_Extension8250.inf": {
    "pack": "Extensions/Audio/AudMiniport/MTP/qcaudminiportMTP_Extension8250.inf",
-   "sha256": "399bdd2b9750960e74aa56d995343223b60893b545157a6d962a79fede1c207f"
+   "patch": "audio-miniport-mtp__qcaudminiportMTP_Extension8250.inf.f3d",
+   "sha256": "f89accf831b5772639b3b08b861b65f82c186e9e762c4072e6770c54a7b2c416"
   }
  },
  "audio-orientation": {
@@ -140,17 +141,6 @@
   "AudioService8250.inf": {
    "pack": "Drivers/Audio/Orientation/AudioService8250.inf",
    "sha256": "01a6c508ba5c2b3f54dd00ba77d11e319ce35056d590c0d324ede245274433bf"
-  }
- },
- "audio-rpcd": {
-  "qcadsprpcd8250.inf": {
-   "pack": "Drivers/Audio/RPC/ADSPRPCD/qcadsprpcd8250.inf",
-   "patch": "audio-rpcd__qcadsprpcd8250.inf.f3d",
-   "sha256": "06c2ca33d8782d316b65eed1af7ba943a22e712268f58bb222f65885c6f256f1"
-  },
-  "qcadsprpcd8250.sys": {
-   "pack": "Drivers/Audio/RPC/ADSPRPCD/qcadsprpcd8250.sys",
-   "sha256": "92e4fc7dece7c9e2b225ee66b48a5957888bcfa57d759a9bdafc2cac5682bc33"
   }
  },
  "bam": {
@@ -688,7 +678,8 @@
  "slimbus": {
   "qcslimbus8250.inf": {
    "pack": "Drivers/Audio/Slimbus/qcslimbus8250.inf",
-   "sha256": "7e86e8ca50b946bffeae896cb4fc598ae1ee8e2c4fd73040f199bf82e19b2699"
+   "patch": "slimbus__qcslimbus8250.inf.f3d",
+   "sha256": "c5c53045e342deba9809e5857a82d77d88624e24b1b3f2ce5f915d91db95352c"
   },
   "qcslimbus8250.sys": {
    "pack": "Drivers/Audio/Slimbus/qcslimbus8250.sys",
@@ -893,7 +884,7 @@
   "qcsubsys_ext_adsp8250.inf": {
    "pack": "Extensions/Subsystems/Audio/qcsubsys_ext_adsp8250.inf",
    "patch": "subsystem-ext-audio__qcsubsys_ext_adsp8250.inf.f3d",
-   "sha256": "2276f5a08dc0a9dbe86cbdf89d288e0a5b1459b2acfc970c25e5e2cbcf736d06"
+   "sha256": "c158807cc9591c349f8cf2494946d0584595ec904e9de4155d857d2cc202714c"
   }
  },
  "subsystem-ext-sensors": {
@@ -975,7 +966,7 @@
   "qcsubsys_ext_scss8250.inf": {
    "pack": "Extensions/Subsystems/Sensors/qcsubsys_ext_scss8250.inf",
    "patch": "subsystem-ext-sensors__qcsubsys_ext_scss8250.inf.f3d",
-   "sha256": "87e9d520863b5a67967ff085d0f22366e7495c16fa6559375f9d9a74aed10c54"
+   "sha256": "900f0d11d9ac4fd55b9f39301df1061033538153d029e07898b019292cdbaf05"
   }
  },
  "subsystem-sensors": {

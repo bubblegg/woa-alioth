@@ -27,7 +27,7 @@ Hibernation crashes, and cameras and mobile network are not supported. Details: 
 | `drivers/` | our drivers (battery, USB-C, touch, amplifier, microphone codec, Bluetooth, UART, PCIe, temperatures, watchdog) and the PEP (power management, based on [QualcommPEP](https://github.com/NikkaGames/QualcommPEP)) |
 | `vendor/` | list of the third-party packages with their hashes, patches for them, and the firmware extractor |
 | `uefi/` | builds the boot image from the public Mu-Silicium v4.2 image (ACPI table patches and the tools that made them) |
-| `setup/` | runs on the phone: device settings, sensors, sound formats, touch keyboard |
+| `setup/` | prepares Windows on the PC; on the phone: certificate, touch keyboard, sound formats |
 | `build/` | compiler settings, patch tool, certificates, kit assembly |
 
 ## Getting started

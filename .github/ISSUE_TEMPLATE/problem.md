@@ -12,7 +12,7 @@ about: Something does not build, install or work
 
 **What happens, and what did you expect?**
 
-**Differences reported by the setup** (`first_boot.ps1 -Check`, if Windows starts):
+**Devices with a problem** (output of `first_boot.ps1 -Check`, if Windows starts):
 
 ```
 ```

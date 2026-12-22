@@ -1,4 +1,4 @@
-# Runs on the PC (as administrator): puts the kit into a freshly applied Windows 11 22H2 ARM64 on the phone.
+# Runs on the PC (as administrator): puts the kit into a freshly applied Windows 11 ARM64 on the phone.
 #   prepare_windows.ps1 -Windows W: -Esp S:
 # W: = the phone's Windows partition with install.wim already applied, S: = its EFI partition (both through mass storage).
 # It only writes to these two drives. See docs\INSTALL.md for the steps before and after.
@@ -9,7 +9,7 @@ if ($Windows -eq $env:SystemDrive -or $Esp -eq $env:SystemDrive) { throw 'That i
 $nt = "$Windows\Windows\System32\ntoskrnl.exe"
 if (-not (Test-Path $nt)) { throw "$Windows has no Windows on it" }
 $b = [IO.File]::ReadAllBytes($nt); if ([BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4) -ne 0xAA64) { throw "$Windows is not an ARM64 Windows" }
-$v = (Get-Item $nt).VersionInfo.FileBuildPart; if ($v -ne 22621) { throw "build $v found; the drivers are tested with 22621 (Windows 11 22H2) only" }
+$v = (Get-Item $nt).VersionInfo.FileBuildPart; if ($v -ne 22621) { Write-Warning "build $v found: the drivers are in daily use with 22621 (Windows 11 22H2), other builds are less tested or untested (docs\STATUS.md)" }
 "Phone drives: Windows $((Get-Volume $Windows[0]).FileSystemLabel) $Windows, EFI $Esp"
 
 & dism.exe /English "/Image:$Windows\" /Add-Driver "/Driver:$kit\drivers" /Recurse /ForceUnsigned
@@ -17,6 +17,10 @@ if ($LASTEXITCODE) { throw "DISM failed ($LASTEXITCODE), see C:\Windows\Logs\DIS
 robocopy.exe $kit "$Windows\woa-alioth" /E /XF boot.img /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { throw 'copying the kit failed' }
 New-Item -ItemType Directory -Force "$Windows\Windows\Panther" | Out-Null
 Copy-Item "$PSScriptRoot\unattend.xml" "$Windows\Windows\Panther\unattend.xml" -Force
+# files the sensor DSP opens on the phone. They must be there before its first start; its host runs as LOCAL SERVICE and writes below persist\
+$rpc = "$Windows\Windows\System32\drivers\DriverData\Qualcomm\fastRPC"
+robocopy.exe "$PSScriptRoot\fastRPC" $rpc /E /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { throw 'copying the sensor files failed' }
+icacls.exe $rpc /grant '*S-1-5-19:(OI)(CI)M' /T /Q | Out-Null; if ($LASTEXITCODE) { throw 'permissions of the sensor files failed' }
 
 & bcdboot.exe "$Windows\Windows" /s $Esp /f UEFI | Out-Null; if ($LASTEXITCODE) { throw 'bcdboot failed' }
 $bcd = "$Esp\EFI\Microsoft\Boot\BCD"

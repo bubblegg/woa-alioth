@@ -11,7 +11,7 @@ Class       = System
 ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider    = %Prov%
 CatalogFile = f3nodrv.cat
-DriverVer   = 01/01/2000,1.0.0.1
+DriverVer   = 01/01/2000,1.0.0.2
 PnpLockdown = 1
 
 [Manufacturer]
@@ -32,6 +32,7 @@ PnpLockdown = 1
 %MBS2% = NoDrv, ACPI\QCOM05BC
 %MSKN% = NoDrv, ACPI\QCOM05BE
 %MJCT% = NoDrv, ACPI\QCOM05BF
+%RPCD% = NoDrv, ACPI\QCOM2582
 
 [NoDrv.NT]
 Include = machine.inf
@@ -57,3 +58,4 @@ MBS1 = "Qualcomm modem placeholder (MBS1)"
 MBS2 = "Qualcomm modem placeholder (MBS2)"
 MSKN = "Qualcomm modem placeholder (MSKN)"
 MJCT = "Qualcomm modem placeholder (MJCT)"
+RPCD = "Qualcomm audio RPC daemon (not used on this phone)"

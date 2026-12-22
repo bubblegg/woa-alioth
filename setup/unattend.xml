@@ -13,11 +13,9 @@
     </component>
     <component name="Microsoft-Windows-Deployment" processorArchitecture="arm64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
       <RunSynchronous>
-        <RunSynchronousCommand wcm:action="add"><Order>1</Order><Path>certutil.exe -addstore -f Root C:\woa-alioth\setup\f3_test.cer</Path></RunSynchronousCommand>
-        <RunSynchronousCommand wcm:action="add"><Order>2</Order><Path>certutil.exe -addstore -f TrustedPublisher C:\woa-alioth\setup\f3_test.cer</Path></RunSynchronousCommand>
-        <RunSynchronousCommand wcm:action="add"><Order>3</Order><Path>certutil.exe -addstore -f Root C:\woa-alioth\setup\f3_halext.cer</Path></RunSynchronousCommand>
-        <RunSynchronousCommand wcm:action="add"><Order>4</Order><Path>reg.exe add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE" /v BypassNRO /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand>
-        <RunSynchronousCommand wcm:action="add"><Order>5</Order><Path>net.exe accounts /maxpwage:unlimited</Path></RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add"><Order>1</Order><Path>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\woa-alioth\setup\machine_setup.ps1</Path></RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add"><Order>2</Order><Path>reg.exe add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE" /v BypassNRO /t REG_DWORD /d 1 /f</Path></RunSynchronousCommand>
+        <RunSynchronousCommand wcm:action="add"><Order>3</Order><Path>net.exe accounts /maxpwage:unlimited</Path></RunSynchronousCommand>
       </RunSynchronous>
     </component>
   </settings>
@@ -57,7 +55,7 @@
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
-          <Description>Finish the phone setup (runs as SYSTEM at each start until done)</Description>
+          <Description>Set the sound formats (runs as SYSTEM at each start until done)</Description>
           <CommandLine>schtasks.exe /create /tn WoaAliothSetup /ru SYSTEM /sc ONSTART /rl HIGHEST /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\woa-alioth\setup\first_boot.ps1" /f</CommandLine>
         </SynchronousCommand>
         <SynchronousCommand wcm:action="add">

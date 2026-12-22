@@ -23,8 +23,10 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   values the phone has in its registry (firmware addresses, DSP restart behaviour) and install the audio DSP firmware by themselves.
 - Our drivers were compiled from this source and compared with the ones in use. The code is identical for most; `f3tsens`, `f3vts`,
   `ft3658spi` and the PEP differ by a few bytes, explained by embedded paths and log texts. These builds have not run on a phone.
-- `first_boot.ps1 -Check` found nothing to change on the working phone, so the setup describes it completely.
-- **Never tried:** a fresh installation from start to finish, and any second phone.
+- Settings are part of the driver packages. Compared with the values of the working phone: no difference (firmware addresses, USB role
+  and all 1576 sound values).
+- A trial of Windows 11 26H2 (26300) installed with an older kit runs, after corrections that are now in the packages.
+- **Never tried:** a fresh installation with this kit from start to finish without corrections by hand, and any second phone.
 
 ## Safety notes
 - `f3wdt` arms the watchdog in the power chip: if Windows hangs, the phone resets itself.

@@ -8,7 +8,7 @@ Class       = UCM
 ClassGuid   = {e6f1aa1c-7f3b-4473-b2e8-c97d8ac71d53}
 Provider    = %ProviderName%
 CatalogFile = f3typec.cat
-DriverVer   = 12/22/2026,1.0.0.14
+DriverVer   = 12/22/2026,1.0.0.15
 PnpLockdown = 1
 
 [DestinationDirs]
@@ -28,6 +28,11 @@ f3typec.sys = 1,,
 
 [F3TypeC_Install.NT]
 CopyFiles = F3TypeC_CopyFiles
+AddReg    = F3TypeC_UsbRole
+
+; Windows lets the USB role (host or device) follow the cable
+[F3TypeC_UsbRole]
+HKLM, SYSTEM\CurrentControlSet\Control\USB, OsDefaultRoleSwitchMode, 0x00010001, 1
 
 [F3TypeC_CopyFiles]
 f3typec.sys

@@ -6,12 +6,13 @@ Signature   = "$WINDOWS NT$"
 Class       = System
 ClassGuid   = {4D36E97D-E325-11CE-BFC1-08002BE10318}
 Provider    = %QC%
-DriverVer   = 12/07/2026,1.0.8250.99
+DriverVer   = 12/22/2026,1.0.8250.100
 CatalogFile.ntarm64 = qcpep.cat
 PnpLockDown = 1
 
 [DestinationDirs]
 DefaultDestDir = 13
+Timer_Copy     = 11
 
 [Manufacturer]
 %QC%=QC,NTARM64.10.0...17763
@@ -20,10 +21,19 @@ DefaultDestDir = 13
 %PepDevice.DeviceDesc%=Pep_Device, ACPI\QCOM2517
 
 [Pep_Device.NT]
-CopyFiles=Pep_Device.NT.Copy
+CopyFiles=Pep_Device.NT.Copy, Timer_Copy
+AddReg=Timer_AddReg
 
 [Pep_Device.NT.Copy]
 qcpep.sys
+
+; Always-on timer for the deep CPU idle states. The HAL loads it by the CSRT group QCOM/100A before any driver runs, so it has
+; no device of its own (the DSDT has no ACPI\QCOM2503) and belongs to the power engine that uses those states.
+[Timer_Copy]
+HalExtQCTimer.dll
+
+[Timer_AddReg]
+HKLM, "SYSTEM\CurrentControlSet\Control\OSExtensionDatabase\VEN_QCOM&DEV_100A", HALExtension, 0x00000000, "\SystemRoot\System32\HalExtQCTimer.dll"
 
 [Pep_Device.NT.Services]
 AddService = qcpep_8480, %SPSVCINST_ASSOCSERVICE%, pep_Service_Inst
@@ -69,6 +79,7 @@ HKR, Resources, CCGP, %REG_BINARY%, 0x41, 0x65, 0x6f, 0x42, 0xac, 0x01, 0x00, 0x
 
 [SourceDisksFiles]
 qcpep.sys = 1,,
+HalExtQCTimer.dll = 1,,
 
 [Strings]
 SPSVCINST_ASSOCSERVICE = 0x00000002

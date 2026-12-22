@@ -1,10 +1,12 @@
+; USB role follows the cable (RoleSwitchMode 3). Same ExtensionId as the inbox qcursext.inf, which sets 1: Windows applies only the
+; better ranked of the two. That is this one if our certificate is trusted when it is added (setup\machine_setup.ps1).
 [Version]
 Signature   = "$WINDOWS NT$"
 Class       = Extension
 ClassGuid   = {e2f84ce7-8efa-411c-aa69-97454ca4cb57}
 Provider    = %QualComm%
 ExtensionId = {581a3261-af68-4fae-8f05-c26090b82cbd}
-DriverVer   = 12/04/2026, 1.0.3681.5801
+DriverVer   = 12/22/2026, 1.0.3681.5803
 CatalogFile = f3ursext.cat
 PnpLockdown = 1
 
