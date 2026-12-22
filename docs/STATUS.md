@@ -25,8 +25,10 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   `ft3658spi` and the PEP differ by a few bytes, explained by embedded paths and log texts. These builds have not run on a phone.
 - Settings are part of the driver packages. Compared with the values of the working phone: no difference (firmware addresses, USB role
   and all 1576 sound values).
-- A trial of Windows 11 26H2 (26300) installed with an older kit runs, after corrections that are now in the packages.
-- **Never tried:** a fresh installation with this kit from start to finish without corrections by hand, and any second phone.
+- A fresh Windows 11 26H2 (26300) set up with this kit started without any correction by hand: every setting right, all drivers chosen by
+  Windows itself, GPU, Wi-Fi, Bluetooth, sound and sensor devices present. It ran from a virtual disk with an existing boot entry, so the
+  partition and `bcdboot` steps of the guide were not part of that test.
+- **Never tried:** this version of the kit with 22H2 as a fresh installation, the partition steps of the guide, and any second phone.
 
 ## Safety notes
 - `f3wdt` arms the watchdog in the power chip: if Windows hangs, the phone resets itself.
