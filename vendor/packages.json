@@ -299,12 +299,12 @@
   "qcdx11arm64xum8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdx11arm64xum8250.dll",
    "patch": "gpu__qcdx11arm64xum8250.dll.f3d",
-   "sha256": "456d94b2e4b60948fe47a2a7ac439c9c919444077f7eeb0ab9e8317baf4ade5f"
+   "sha256": "0ac201c8c241ed3295fd326ac67c9e05a6a3ba3299571bea9de6ca59019f2525"
   },
   "qcdx11chpeum8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdx11chpeum8250.dll",
    "patch": "gpu__qcdx11chpeum8250.dll.f3d",
-   "sha256": "9453adc58e82ba53a9d7b6e2c209082925e69f5c353f072743705e79cd10456c"
+   "sha256": "ad794255a60e1129b39485156fa840380515bf4e3bc97e1b7b6aae4efadff28d"
   },
   "qcdx11chpeumrs38250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdx11chpeumrs38250.dll",
@@ -334,12 +334,12 @@
   "qcdx12arm64xum8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdx12arm64xum8250.dll",
    "patch": "gpu__qcdx12arm64xum8250.dll.f3d",
-   "sha256": "1e6fcccb7565146686651fbafc45e2f70a533f806bff9fd66a3cd04869c8c03e"
+   "sha256": "eb251bbbb71ec91d5adb9acbe194f5e1de7e81db257f658ac0b3baffde57db79"
   },
   "qcdx12chpeum8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdx12chpeum8250.dll",
    "patch": "gpu__qcdx12chpeum8250.dll.f3d",
-   "sha256": "4375210d37745aab79a8b054daf6791270e481661aab1299f31cde2d324aab26"
+   "sha256": "91e59a391759e2f117fbe013c24ea12cba66ac30e8304060537eee66dafe13e6"
   },
   "qcdx12chpeumrs38250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdx12chpeumrs38250.dll",
@@ -357,7 +357,7 @@
   "qcdx8250.inf": {
    "pack": "Drivers/Graphics/DXKM/qcdx8250.inf",
    "patch": "gpu__qcdx8250.inf.f3d",
-   "sha256": "8eba25963030b1e1a5132d51c90aee00bd9e47b9f2684dc1df26df2a9f1f477d"
+   "sha256": "91b985eb3dad723c84f33ba12df3f956231349fb7a16bf975a677590b5162a0e"
   },
   "qcdxarm32compiler8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdxarm32compiler8250.dll",
@@ -369,16 +369,18 @@
   },
   "qcdxarm64xcompiler8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdxarm64xcompiler8250.dll",
-   "sha256": "f84d4aa299c1696fde0d78c7cc5bd636872ab031b93e4f319dc4b2ea591cb6a9"
+   "patch": "gpu__qcdxarm64xcompiler8250.dll.f3d",
+   "sha256": "aaae9c2d6361491e0add1ca1129e536e92f468f415cc1d3519652de690364ff9"
   },
   "qcdxchpecompiler8250.dll": {
    "pack": "Drivers/Graphics/DXKM/qcdxchpecompiler8250.dll",
-   "sha256": "8fb6d6c0756343e1513ed472f1649c2e2a849e2783870b35b047382c8f9acbdf"
+   "patch": "gpu__qcdxchpecompiler8250.dll.f3d",
+   "sha256": "0c319e9b92a22b1edba046aaeb4945b9f2aa76d433296fa9573c72b2ae045f91"
   },
   "qcdxkm8250.sys": {
    "pack": "Drivers/Graphics/DXKM/qcdxkm8250.sys",
    "patch": "gpu__qcdxkm8250.sys.f3d",
-   "sha256": "8a9d4ce2dfdbf98c98ac092244a5f61eb12f3f3ae3fab594f6d4195aaf06618f"
+   "sha256": "996f94dc00c46a10cfd93c58439462d4cb26e23939534a832859e03065bf9817"
   },
   "qcdxkmrs38250.sys": {
    "pack": "Drivers/Graphics/DXKM/qcdxkmrs38250.sys",

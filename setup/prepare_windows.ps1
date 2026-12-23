@@ -9,7 +9,7 @@ if ($Windows -eq $env:SystemDrive -or $Esp -eq $env:SystemDrive) { throw 'That i
 $nt = "$Windows\Windows\System32\ntoskrnl.exe"
 if (-not (Test-Path $nt)) { throw "$Windows has no Windows on it" }
 $b = [IO.File]::ReadAllBytes($nt); if ([BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4) -ne 0xAA64) { throw "$Windows is not an ARM64 Windows" }
-$v = (Get-Item $nt).VersionInfo.FileBuildPart; if ($v -ne 22621) { Write-Warning "build $v found: the drivers are in daily use with 22621 (Windows 11 22H2), other builds are less tested or untested (docs\STATUS.md)" }
+$v = (Get-Item $nt).VersionInfo.FileBuildPart; if ($v -lt 26100) { Write-Warning "build $v found: the graphics drivers need Windows 11 24H2 (26100) or newer, some 32-bit programs can hang the GPU here (docs\STATUS.md)" } elseif ($v -ne 26300) { Write-Warning "build $v found: the drivers are in use with 26300 (Windows 11 26H2), other builds are untested (docs\STATUS.md)" }
 "Phone drives: Windows $((Get-Volume $Windows[0]).FileSystemLabel) $Windows, EFI $Esp"
 
 & dism.exe /English "/Image:$Windows\" /Add-Driver "/Driver:$kit\drivers" /Recurse /ForceUnsigned

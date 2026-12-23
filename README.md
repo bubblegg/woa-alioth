@@ -9,17 +9,17 @@ you download or read from your own phone, and checks the results by SHA-256. You
 setup scripts.
 
 > This is a hobby port and can go wrong. You need an unlocked bootloader, you can lose data, and Windows runs with test signing on,
-> which weakens its protection against malicious drivers. **A fresh installation with this kit has not been tested yet**;
-> the kit was only compared with the phone it was developed on. See [docs/STATUS.md](docs/STATUS.md).
+> which weakens its protection against malicious drivers. **All of this was only tried on one phone**, and the partition steps
+> of the guide are untested. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What works
-- Display, GPU (Direct3D 11 and 12) and hardware H.264 video
+- Display, GPU (Direct3D 11 and 12, as a real Adreno 650) and hardware H.264 video
 - Touch screen, automatic rotation, and a touch keyboard that pops up when you tap a text field
 - Speakers, earpiece and microphone
 - Wi-Fi, Bluetooth, and USB-C including hubs
 - Battery, charging and Modern Standby
 
-Hibernation crashes, and cameras and mobile network are not supported. Details: [docs/STATUS.md](docs/STATUS.md)
+Hibernation crashes, a heavy 3D game can still hang the GPU, and cameras and mobile network are not supported. Details: [docs/STATUS.md](docs/STATUS.md)
 
 ## What is in here
 | Folder | Content |
