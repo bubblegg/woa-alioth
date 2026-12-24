@@ -13,13 +13,15 @@ setup scripts.
 > of the guide are untested. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What works
+The main points; the full table with every feature is in [docs/STATUS.md](docs/STATUS.md).
+
 - Display, GPU (Direct3D 11 and 12, as a real Adreno 650) and hardware H.264 video
 - Touch screen, automatic rotation, and a touch keyboard that pops up when you tap a text field
 - Speakers, earpiece and microphone
 - Wi-Fi, Bluetooth, and USB-C including hubs
 - Battery, charging and Modern Standby
 
-Hibernation crashes, a heavy 3D game can still hang the GPU, and cameras and mobile network are not supported. Details: [docs/STATUS.md](docs/STATUS.md)
+Hibernation crashes, a heavy 3D game can still hang the GPU, and cameras and mobile network are not supported.
 
 ## What is in here
 | Folder | Content |

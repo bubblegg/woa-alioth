@@ -2,21 +2,43 @@
 
 As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Android 13, China release) and Windows 11 26H2 (26300), December 2026.
 
-| Part | State |
-| --- | --- |
-| Display, brightness, 60 Hz, lower landscape resolutions | works |
-| GPU (Adreno 650): D3D11 and D3D12, for ARM64, x64 and x86 programs | works on Windows 11 24H2 and newer (tested: 26300), see [Graphics drivers](#graphics-drivers) |
-| Heavy Direct3D 12 games | **can hang the GPU**: one tested game locks it up after seconds to minutes of 3D, Windows resets the GPU and the game closes. Cause unknown |
-| Touch, touch keyboard on tap, automatic rotation | works |
-| Speakers, earpiece, microphone | works |
-| Wi-Fi (QCA6390) | works |
-| Bluetooth | works; acting as a Bluetooth LE peripheral is untested |
-| Battery level, charging, USB-C host and device mode, hubs that also charge | works; adding the charger to a hub later drops USB for about 2.5 s |
-| CPU speed and idle states, memory speed, temperatures | works |
-| Modern Standby | wakes up; not yet tested with the newest battery, USB-C and watchdog drivers |
-| Video | H.264 decoding in hardware works; HEVC gives wrong pictures above 256 pixels width; no VP9 (missing in the phone's firmware); encoding untested |
-| Hibernation, Fast Startup | hibernation **crashes**, both turned off by the setup |
-| Cameras, mobile network, fingerprint reader | not part of this kit |
+✅ works, ⚠️ works partly, ❌ does not work, ❔ unknown
+
+| Feature | Description | State |
+| --- | --- | :---: |
+| CPU | 8 cores, full speed range, idle states, memory speed | ✅ |
+| Internal storage |  | ✅ |
+| Display | 60 Hz, brightness, lower landscape resolutions | ✅ |
+| Touchscreen | the touch keyboard pops up when a text field is tapped | ✅ |
+| GPU | Adreno 650: Direct3D 11 and 12 for ARM64, x64 and x86 programs. Needs Windows 11 24H2 or newer, see [Graphics drivers](#graphics-drivers) | ✅ |
+| Heavy Direct3D 12 games | **can hang the GPU**: one tested game locks it up after seconds to minutes of 3D, Windows resets the GPU and the game closes. Cause unknown | ⚠️ |
+| OpenGL | not in the driver. Microsoft's "OpenCL, OpenGL, and Vulkan Compatibility Pack" may add it, untested | ❌ |
+| Video | H.264 decoding in hardware works. HEVC gives wrong pictures above 256 pixels width, no VP9 (missing in the phone's firmware), encoding untested | ⚠️ |
+| Speakers and earpiece |  | ✅ |
+| Microphone |  | ✅ |
+| Analog USB-C headphones | no driver for the audio switch | ❌ |
+| WLAN | QCA6390 | ✅ |
+| Bluetooth | acting as a Bluetooth LE peripheral is untested | ✅ |
+| Side buttons | power and volume | ✅ |
+| Battery | level and state | ✅ |
+| Charging | 5 V up to 3 A, no fast charging | ✅ |
+| USB host mode | also through a hub that charges at the same time | ✅ |
+| USB device mode | the port switches, but the kit has no function for it: a PC sees no drive and no phone | ⚠️ |
+| USB Power Delivery | 5 V only, with role and data swap for hubs | ⚠️ |
+| Accelerometer | with automatic screen rotation | ✅ |
+| Gyroscope |  | ✅ |
+| Compass |  | ✅ |
+| Light sensor | Windows does not see it, no automatic brightness | ❌ |
+| Proximity sensor | not checked | ❔ |
+| Temperature sensors | chip and board, used to limit the CPU speed | ✅ |
+| Fingerprint sensor |  | ❌ |
+| NFC |  | ❌ |
+| GPS |  | ❌ |
+| Mobile network | no calls, SMS or mobile data | ❌ |
+| Cameras |  | ❌ |
+| Vibration, flashlight, infrared | no drivers | ❌ |
+| Modern Standby | wakes up. Not yet tested with the newest battery, USB-C and watchdog drivers | ⚠️ |
+| Hibernation, Fast Startup | hibernation **crashes**, the setup turns both off | ❌ |
 
 ## What was checked
 - `boot.img` from this repository is byte for byte the image in daily use.
