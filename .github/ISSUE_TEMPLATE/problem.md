@@ -12,7 +12,7 @@ about: Something does not build, install or work
 
 **What happens, and what did you expect?**
 
-**Devices with a problem** (output of `first_boot.ps1 -Check`, if Windows starts):
+**State of the setup** (report of `C:\woa-alioth\setup\check.bat`, if Windows starts):
 
 ```
 ```

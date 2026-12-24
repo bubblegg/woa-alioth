@@ -32,7 +32,11 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   Windows was later moved to its own partition and is the one in use.
 - The graphics package was installed over the older one on that Windows: 78 test pictures (Direct3D 11 and 12, 13 sizes, ARM64, x64 and
   x86) agree with Microsoft's software renderer, and 13 ways of using data written by a compute shader give the right data.
-- **Never tried:** a fresh installation with the present graphics drivers, these drivers on 22H2 or 23H2, the partition steps of the guide, and any second phone.
+- **A second Poco F3** runs this kit with Windows 26300. Its owner reports display, GPU, touch, sound, Wi-Fi, buttons, charging and USB-C working. The setup
+  scripts had not run there, which caused blue screens (sensor processor) and USB-C trouble; adding the skipped steps made the sensors start
+  and USB-C work. Whether the blue screens are gone is not confirmed yet. See [INSTALL.md](INSTALL.md#blue-screens-or-missing-parts).
+- **Never tried:** a complete installation by the guide with the present graphics drivers, these drivers on 22H2 or 23H2, the partition steps of the guide,
+  and `repair.bat` on a phone.
 
 ## Graphics drivers
 The Kona driver package does not know the Adreno 650. Earlier versions of this kit made it pass as an Adreno 680; now every part sees the

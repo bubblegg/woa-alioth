@@ -27,7 +27,7 @@ Hibernation crashes, a heavy 3D game can still hang the GPU, and cameras and mob
 | `drivers/` | our drivers (battery, USB-C, touch, amplifier, microphone codec, Bluetooth, UART, PCIe, temperatures, watchdog) and the PEP (power management, based on [QualcommPEP](https://github.com/NikkaGames/QualcommPEP)) |
 | `vendor/` | list of the third-party packages with their hashes, patches for them, and the firmware extractor |
 | `uefi/` | builds the boot image from the public Mu-Silicium v4.2 image (ACPI table patches and the tools that made them) |
-| `setup/` | prepares Windows on the PC; on the phone: certificate, touch keyboard, sound formats |
+| `setup/` | prepares Windows on the PC; on the phone: certificate, touch keyboard, sound formats, check and repair |
 | `build/` | compiler settings, patch tool, certificates, kit assembly |
 
 ## Getting started
