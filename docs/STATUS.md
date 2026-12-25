@@ -12,7 +12,7 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
 | Touchscreen | the touch keyboard pops up when a text field is tapped | ✅ |
 | GPU | Adreno 650: Direct3D 11 and 12 for ARM64, x64 and x86 programs. Needs Windows 11 24H2 or newer, see [Graphics drivers](#graphics-drivers) | ✅ |
 | Heavy Direct3D 12 games | **can hang the GPU**: one tested game locks it up after seconds to minutes of 3D, Windows resets the GPU and the game closes. Cause unknown | ⚠️ |
-| OpenGL | not in the driver. Microsoft's "OpenCL, OpenGL, and Vulkan Compatibility Pack" may add it, untested | ❌ |
+| OpenGL | not in the driver, needs Microsoft's "OpenCL, OpenGL, and Vulkan Compatibility Pack" from the Store. One game tested (Stormworks): intro, menu and loading ran, then it crashed in the game. Cause unknown | ⚠️ |
 | Video | H.264 decoding in hardware works. HEVC gives wrong pictures above 256 pixels width, no VP9 (missing in the phone's firmware), encoding untested | ⚠️ |
 | Speakers and earpiece |  | ✅ |
 | Microphone |  | ✅ |
