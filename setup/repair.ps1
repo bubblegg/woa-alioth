@@ -56,6 +56,7 @@ function Show-State {
         $t = (New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$PSScriptRoot\f3_test.cer").Thumbprint; Test (Test-Path "Cert:\LocalMachine\$s\$t") "certificate in $s"
     }
     foreach ($r in $rivals) { $d = Get-Rival $r; $bad = @($d | Where-Object { -not (Test-Ours $_ $r.Inf) }).Count; Test ($d.Count -and -not $bad) "driver for $($r.Name): $($d.Count) device(s), $bad with another driver" }
+    Test ((Get-Service f3sector -ErrorAction SilentlyContinue).Status -eq 'Running') 'file filter for old games (f3sector) is running'
     foreach ($k in Get-UrsKeys) { $m = (Get-ItemProperty $k -ErrorAction SilentlyContinue).RoleSwitchMode; Test ($m -eq 3) "USB role setting: $m (3 = follows the cable)" }
     Test ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction SilentlyContinue).HibernateEnabled -eq 0) 'hibernation is off'
     foreach ($l in & "$PSScriptRoot\audio_format.ps1" -Check) { Test ($l -notmatch 'would set|not there yet') $l.Trim() }

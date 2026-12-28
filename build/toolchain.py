@@ -47,7 +47,7 @@ CFLAGS = ['/c', '/nologo', '/O2', '/Z7', '/GF', '/Gm-', '/Zp8', '/GS', '/Gy', '/
           '/Zc:wchar_t-', '/Zc:forScope', '/Zc:inline', '/GR-', '/kernel', '-cbstring', '/d1import_no_registry',
           '/d2AllowCompatibleILVersions', '/d1nodatetime', '/TC', '/d1trimfile:' + REPO + '\\',
           '/FI' + SDKC + rf'\Include\{VER}\shared\warning.h', '/X']
-LFLAGS = ['/nologo', '/INCREMENTAL:NO', '/NODEFAULTLIB', '/DRIVER', '/SUBSYSTEM:NATIVE,10.00', '/ENTRY:FxDriverEntry',
+LFLAGS = ['/nologo', '/INCREMENTAL:NO', '/NODEFAULTLIB', '/DRIVER', '/SUBSYSTEM:NATIVE,10.00',
           '/MACHINE:ARM64', '/DEBUG', '/OPT:REF', '/OPT:ICF', '/RELEASE', '/MERGE:_TEXT=.text;_PAGE=PAGE', '/kernel',
           '/osversion:10.0', '/debugtype:pdata', '/guard:cf', '/IGNORE:4078,4221,4198', '/Brepro', '/PDBALTPATH:%_PDB%']
 
@@ -64,12 +64,12 @@ def run(cmd, quiet=None):
     return r.returncode, '\n'.join(l for l in (r.stdout + r.stderr).splitlines() if l.strip() and l.strip() != quiet)
 
 
-def link(out, name, objs, libs, extra=()):
+def link(out, name, objs, libs, extra=(), entry='FxDriverEntry'):
     rsp = os.path.join(out, 'link.rsp')
     with open(rsp, 'w') as f:
         f.write('\n'.join(f'"{o}"' for o in objs + libs + [ARM64RT]))
     sysf = os.path.join(out, name + '.sys')
-    rc, t = run([LINK, f'/OUT:{sysf}', f'/PDB:{os.path.join(out, name + ".pdb")}'] + LFLAGS + list(extra) + ['@' + rsp])
+    rc, t = run([LINK, f'/OUT:{sysf}', f'/PDB:{os.path.join(out, name + ".pdb")}', '/ENTRY:' + entry] + LFLAGS + list(extra) + ['@' + rsp])
     if rc:
         sys.exit(f'{name}: link failed\n{t}')
     return sysf

@@ -7,11 +7,13 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
 | Feature | Description | State |
 | --- | --- | :---: |
 | CPU | 8 cores, full speed range, idle states, memory speed | ✅ |
+| Starting without a PC | after installing the boot image, see [INSTALL.md](INSTALL.md#starting-without-a-pc-optional). Restarts tested, starting after a complete power-off not | ✅ |
 | Internal storage |  | ✅ |
 | Display | 60 Hz, brightness, lower landscape resolutions | ✅ |
 | Touchscreen | the touch keyboard pops up when a text field is tapped | ✅ |
 | GPU | Adreno 650: Direct3D 11 and 12 for ARM64, x64 and x86 programs. Needs Windows 11 24H2 or newer, see [Graphics drivers](#graphics-drivers) | ✅ |
 | Heavy Direct3D 12 games | **can hang the GPU**: one tested game locks it up after seconds to minutes of 3D, Windows resets the GPU and the game closes. Cause unknown | ⚠️ |
+| Old games that load for ever | 32-bit games from the time of 512-byte disks read files in steps this storage refuses. `f3sector` makes such reads work: test reads that failed before pass now. The game it was made for, Just Cause 2, was not tried on this phone | ⚠️ |
 | OpenGL | not in the driver, needs Microsoft's "OpenCL, OpenGL, and Vulkan Compatibility Pack" from the Store. One game tested (Stormworks): intro, menu and loading ran, then it crashed in the game. Cause unknown | ⚠️ |
 | Video | H.264 decoding in hardware works. HEVC gives wrong pictures above 256 pixels width, no VP9 (missing in the phone's firmware), encoding untested | ⚠️ |
 | Speakers and earpiece |  | ✅ |
@@ -54,6 +56,10 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   Windows was later moved to its own partition and is the one in use.
 - The graphics package was installed over the older one on that Windows: 78 test pictures (Direct3D 11 and 12, 13 sizes, ARM64, x64 and
   x86) agree with Microsoft's software renderer, and 13 ways of using data written by a compute shader give the right data.
+- **Memory speed at rest:** the PEP now drops the memory speed the boot firmware asked for, a minute after the start, once the CPU and the screen
+  have made their own requests. Memory, disk and GPU speed did not change noticeably; how much battery it saves is **not measured**, and a long standby
+  with it is not tested. To turn it off, set `IcbHandOver` to 0 in the PEP service's `Parameters` key and restart.
+- `f3sector` and this PEP run on the phone since 28 December 2026. The kit with both of them was built, but not installed from scratch.
 - **A second Poco F3** runs this kit with Windows 26300. Its owner reports display, GPU, touch, sound, Wi-Fi, buttons, charging and USB-C working. The setup
   scripts had not run there, which caused blue screens (sensor processor) and USB-C trouble; adding the skipped steps made the sensors start
   and USB-C work. Whether the blue screens are gone is not confirmed yet. See [INSTALL.md](INSTALL.md#blue-screens-or-missing-parts).

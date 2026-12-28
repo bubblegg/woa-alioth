@@ -1,0 +1,55 @@
+; f3sector.inf - old 32-bit programs can read files directly on storage with 4096-byte sectors (file system filter)
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = "Compression"
+ClassGuid   = {f3586baf-b5aa-49b5-8d6c-0569284c639f}
+Provider    = %Mfg%
+CatalogFile = f3sector.cat
+DriverVer   = 12/27/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3sector.sys = 1,,
+
+[DefaultInstall.NTARM64]
+CopyFiles = Files
+
+[DefaultInstall.NTARM64.Services]
+AddService = f3sector,,Svc
+
+[DefaultUninstall.NTARM64]
+LegacyUninstall = 1
+DelFiles = Files
+
+[DefaultUninstall.NTARM64.Services]
+DelService = f3sector,0x200
+
+[Files]
+f3sector.sys
+
+[Svc]
+DisplayName    = %Desc%
+ServiceType    = 2
+StartType      = 2
+ErrorControl   = 0
+ServiceBinary  = %13%\f3sector.sys
+LoadOrderGroup = "FSFilter Compression"
+Dependencies   = FltMgr
+AddReg         = Reg
+
+[Reg]
+HKR,,"SupportedFeatures",0x00010001,0xF
+HKR,"Instances","DefaultInstance",0x00000000,"f3sector"
+HKR,"Instances\f3sector","Altitude",0x00000000,"165777.6"
+HKR,"Instances\f3sector","Flags",0x00010001,0
+
+[Strings]
+Mfg  = "f3proj"
+Disk = "f3sector install disk"
+Desc = "Poco F3 direct reading for old programs"

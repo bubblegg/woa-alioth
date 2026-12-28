@@ -25,7 +25,8 @@ You need: a Poco F3 with unlocked bootloader and stock MIUI 14 firmware (tested:
    place. Without them Windows starts and looks fine, but crashes after about 20 minutes, see
    [below](#blue-screens-or-missing-parts).
 5. Eject both drives, put the phone into fastboot (hold Volume Down while it starts) and run `fastboot boot boot.img`.
-   This starts Windows once and leaves the installed Android boot image alone, so repeat it for every start.
+   This starts Windows once and leaves the installed Android boot image alone, so repeat it for every start. Later you can make the
+   phone start Windows [without a PC](#starting-without-a-pc-optional).
 6. The first start takes long and restarts; use step 5 again whenever the phone does not come back to Windows by itself. Windows sets
    the devices up from the driver packages. `machine_setup.ps1` runs once on the way: it trusts the kit's certificate and then adds the
    packages in `drivers_phone`, which would lose against Windows' own drivers before that. Then the account **User without a password**
@@ -33,6 +34,52 @@ You need: a Poco F3 with unlocked bootloader and stock MIUI 14 firmware (tested:
    It is done when `C:\woa-alioth\setup\first_boot.log` says `finished`.
 7. Set a password, language, keyboard and time zone in Settings. Turn off automatic driver updates, so that Windows Update does not
    replace these drivers.
+
+## Starting without a PC (optional)
+Only do this when Windows runs well with `fastboot boot boot.img`. It replaces Android's boot image, so **Android no longer starts**.
+Done on one phone, on 28 December 2026: restarts from fastboot and from Windows came back to Windows by themselves. Starting after a
+complete power-off was not tried. A script did these steps there; the commands below do the same, but were not run in exactly this form.
+
+The bootloader gives up on a slot after 7 starts unless the slot is marked *successful*. Android sets that mark, Windows does not, and
+only the running slot can be marked. That is why the recovery has to run once from the slot that Windows will use. The steps use slot `a`
+for Windows and slot `b` for the recovery. You need a recovery for alioth with root `adb` that works from `boot_b` (used here: OrangeFox
+R11.1), and `slotmark`, which you build from [`uefi/slotmark`](../uefi/slotmark/slotmark.c), because that recovery has no `bootctl`.
+
+1. Start the recovery from slot b. Save `boot_a`, `boot_b`, `vendor_boot_a` and `vendor_boot_b` to the PC, for example
+   `adb pull /dev/block/by-name/boot_a boot_a.img`. `boot_a.img` is your way back to Android.
+2. Copy the recovery to slot a and compare the two checksums, they must be equal:
+
+   ```
+   adb shell "dd if=/dev/block/by-name/boot_b of=/dev/block/by-name/boot_a bs=1M; sync"
+   adb shell "sha256sum /dev/block/by-name/boot_a /dev/block/by-name/boot_b"
+   ```
+3. Start it from slot a. The last command must answer `_a`:
+
+   ```
+   adb reboot bootloader
+   fastboot --set-active=a
+   fastboot reboot recovery
+   adb shell getprop ro.boot.slot_suffix
+   ```
+4. Write the kit's `boot.img` and read it back. The last two checksums must be equal:
+
+   ```
+   adb push boot.img slotmark /tmp/
+   adb shell "dd if=/tmp/boot.img of=/dev/block/by-name/boot_a bs=2048 conv=notrunc; sync; sha256sum /tmp/boot.img"
+   adb shell "head -c $(stat -c %s /tmp/boot.img) /dev/block/by-name/boot_a | sha256sum"
+   ```
+   In PowerShell put the last command in single quotes, otherwise the PC evaluates the `$(...)`.
+5. Mark the slot. It must end with `slot 0 _a: bootable 1, successful 1`:
+
+   ```
+   adb shell "chmod 755 /tmp/slotmark; /tmp/slotmark mark; sync"
+   adb reboot
+   ```
+
+Afterwards:
+- Fastboot: hold Volume Down while the phone restarts.
+- `fastboot --set-active` removes the mark. If you use it (the recovery is in slot b), repeat steps 2 to 5 to go back.
+- Do not start the recovery with `fastboot boot` while slot a is active: here the phone hung and needed Power + Volume Down.
 
 ## Touch keyboard
 Windows hides the touch keyboard when it sees a physical keyboard, and the phone's volume and power buttons announce themselves as one.

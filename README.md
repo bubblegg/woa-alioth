@@ -20,15 +20,16 @@ The main points; the full table with every feature is in [docs/STATUS.md](docs/S
 - Speakers, earpiece and microphone
 - Wi-Fi, Bluetooth, and USB-C including hubs
 - Battery, charging and Modern Standby
+- Starting without a PC, once the boot image is installed
 
 Hibernation crashes, a heavy 3D game can still hang the GPU, and cameras and mobile network are not supported.
 
 ## What is in here
 | Folder | Content |
 | --- | --- |
-| `drivers/` | our drivers (battery, USB-C, touch, amplifier, microphone codec, Bluetooth, UART, PCIe, temperatures, watchdog) and the PEP (power management, based on [QualcommPEP](https://github.com/NikkaGames/QualcommPEP)) |
+| `drivers/` | our drivers (battery, USB-C, touch, amplifier, microphone codec, Bluetooth, UART, PCIe, temperatures, watchdog, a file filter for old games) and the PEP (power management, based on [QualcommPEP](https://github.com/NikkaGames/QualcommPEP)) |
 | `vendor/` | list of the third-party packages with their hashes, patches for them, and the firmware extractor |
-| `uefi/` | builds the boot image from the public Mu-Silicium v4.2 image (ACPI table patches and the tools that made them) |
+| `uefi/` | builds the boot image from the public Mu-Silicium v4.2 image (ACPI table patches and the tools that made them); `slotmark`, a helper for starting without a PC |
 | `setup/` | prepares Windows on the PC; on the phone: certificate, touch keyboard, sound formats, check and repair |
 | `build/` | compiler settings, patch tool, certificates, kit assembly |
 

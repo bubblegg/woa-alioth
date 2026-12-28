@@ -8,8 +8,8 @@ foreach ($c in @('Root', 'f3_test.cer'), @('TrustedPublisher', 'f3_test.cer'), @
     certutil.exe -addstore -f $c[0] "$PSScriptRoot\$($c[1])" | Out-Null; Say "certificate $($c[1]) in $($c[0]): $LASTEXITCODE"
 }
 
-# 2. the drivers that compete with one of Windows' own. Windows rates a package when it is added: before step 1 ours would
-#    count as unsigned and lose, now the better match wins. (3010 = done, needs the restart that follows anyway)
+# 2. the drivers that compete with one of Windows' own (and the file filter f3sector, which belongs to no device).
+#    Windows rates a package when it is added: before step 1 ours would count as unsigned and lose, now the better match wins. (3010 = done, needs the restart that follows anyway)
 foreach ($i in Get-ChildItem "$kit\drivers_phone" -Recurse -Filter *.inf | Sort-Object FullName) {
     pnputil.exe /add-driver $i.FullName /install | Out-Null; Say "driver $($i.Name): $LASTEXITCODE"
 }
