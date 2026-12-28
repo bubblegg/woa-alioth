@@ -412,6 +412,13 @@ static uint32_t bcm_vote(const icb_bus_t* bus, uint32_t idx, const icb_client_t*
 
     qib = (ib && ib < b->unit) ? 1u : ib / b->unit;
     qab = ab / b->unit + ((ab % b->unit) ? 1u : 0u);
+    /* Android's lowest request for the screen's way to the memory (qcom,sde-min-core-ib-kbps 4800000, 32 bytes wide);
+     * the screen driver asks for less and the firmware's vote used to cover that. */
+    if (bus->handed_over && (qib || qab) && str_eq(node->name, "MM0")) {
+        uint64_t least = ceil_scale(4800000000ull, b->width, 32u) / b->unit;
+        if (qib < least)
+            qib = least;
+    }
     /* molokai's active keepalive is a 1/1 idle vote, not a clamp on each dimension of an
      * existing client vote. */
     if (!sleep && node->keep_alive && qib == 0u && qab == 0u)
@@ -433,6 +440,46 @@ void icb_set_inherited(icb_bus_t* bus, uint32_t idx, uint32_t vote)
     /* a nonzero x/y readback is a vote in force whether or not the VALID bit is echoed. */
     if (bus && idx < ICB_MAX_BCMS)
         bus->inherited[idx] = xy ? (xy | BCM_VALID) : 0u;
+}
+
+static int route_held(const icb_bus_t* bus, const char* ms, const char* ss)
+{
+    const icb_node_t *m = icb_find_master(ms), *s = icb_find_slave(ss);
+    uint32_t i;
+    if (!m || !s)
+        return 0;
+    for (i = 0u; i < ICB_MAX_CLIENTS; ++i) {
+        const icb_client_t* c = &bus->clients[i];
+        if (c->in_use && c->master_id == m->id && c->slave_id == s->id && (c->ab || c->ib))
+            return 1;
+    }
+    return 0;
+}
+
+int icb_hand_over_ready(const icb_bus_t* bus)
+{
+    return bus && bus->initialized && bus->inherited_state == 1u && !bus->handed_over &&
+           route_held(bus, "ICBID_MASTER_APPSS_PROC", "ICBID_SLAVE_EBI1") &&
+           route_held(bus, "ICBID_MASTER_MDP0", "ICBID_SLAVE_MNOC_HF_MEM_NOC") &&
+           route_held(bus, "ICBID_MASTER_MNOC_HF_MEM_NOC", "ICBID_SLAVE_EBI1");
+}
+
+void icb_hand_over(icb_bus_t* bus, uint32_t saved[ICB_MAX_BCMS])
+{
+    static const char* const names[] = {"MC0", "SH0", "SH4", "MM0"};
+    uint32_t i, k;
+    memcpy(saved, bus->inherited, sizeof(bus->inherited));
+    for (i = 0u; i < icb_bcm_node_cnt && i < ICB_MAX_BCMS; ++i)
+        for (k = 0u; k < sizeof(names) / sizeof(names[0]); ++k)
+            if (str_eq(icb_bcm_nodes[i].name, names[k]))
+                bus->inherited[i] = 0u;
+    bus->handed_over = 1u;
+}
+
+void icb_hand_over_undo(icb_bus_t* bus, const uint32_t saved[ICB_MAX_BCMS])
+{
+    memcpy(bus->inherited, saved, sizeof(bus->inherited));
+    bus->handed_over = 0u;
 }
 
 static int route_commands(const icb_bus_t* bus, const char* ms, const char* ss,

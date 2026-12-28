@@ -92,9 +92,16 @@ typedef struct icb_bus {
      * (continuous-splash MDSS scanout) keep their bandwidth (Linux: icc sync_state). */
     uint32_t inherited[ICB_MAX_BCMS];
     uint8_t inherited_state; /* 0 not read, 1 read, 2 read failed (no floor). */
+    uint8_t handed_over;     /* the firmware's memory votes are given up, see icb_hand_over */
 } icb_bus_t;
 
 void icb_set_inherited(icb_bus_t* bus, uint32_t idx, uint32_t vote);
+/* Linux icc sync_state for the way to the memory: once the CPU and the screen hold votes of their own, the firmware's
+ * votes on MC0, SH0, SH4 and MM0 are dropped. They kept the memory from slowing down at rest. All other BCMs (USB, storage,
+ * sound) keep them, those drivers make no votes. icb_hand_over_undo restores the old votes when a commit fails. */
+int icb_hand_over_ready(const icb_bus_t* bus);
+void icb_hand_over(icb_bus_t* bus, uint32_t saved[ICB_MAX_BCMS]);
+void icb_hand_over_undo(icb_bus_t* bus, const uint32_t saved[ICB_MAX_BCMS]);
 
 uint32_t icb_bus_init(icb_bus_t* bus, const uint8_t* cmd_db, size_t cmd_db_bytes);
 

@@ -193,6 +193,7 @@ typedef struct owners {
     BOOLEAN tert_tdm_pin_init;
     BOOLEAN enable_qmp_load_state;
     BOOLEAN wcn_vote_ldo16a;
+    BOOLEAN icb_hand_over; /* give up the firmware's memory votes once ours are in, see bus_hand_over */
     BOOLEAN wcn_ldo16a_voted;
     BOOLEAN usb_ldo2a_voted;
     BOOLEAN touch_keep_on;      /* alioth: FT3658 rails (TSC1 D0 uses L10C/L1C, unsupported by the vrm graph) */
@@ -2636,6 +2637,28 @@ static int win_io_bus_route_known(void* ctx, const char* master, const char* sla
     return supported;
 }
 
+/* A minute after the start every driver has made its votes. Called after a vote that was sent; owner lock held.
+ * Off: Parameters\IcbHandOver = 0. */
+static void bus_hand_over(owners_t* o)
+{
+    static ULONG failures;
+    uint32_t saved[ICB_MAX_BCMS];
+    int ok;
+    if (!o->icb_hand_over || o->bus.handed_over || failures >= 3u || KeQueryInterruptTime() < 60ull * 10000000ull ||
+        !icb_hand_over_ready(&o->bus))
+        return;
+    icb_hand_over(&o->bus, saved);
+    ok = bus_commit_route(o, "ICBID_MASTER_APPSS_PROC", "ICBID_SLAVE_EBI1") &&
+         bus_commit_route(o, "ICBID_MASTER_MDP0", "ICBID_SLAVE_MNOC_HF_MEM_NOC");
+    if (!ok) {
+        ++failures;
+        icb_hand_over_undo(&o->bus, saved);
+        (void)bus_commit_route(o, "ICBID_MASTER_APPSS_PROC", "ICBID_SLAVE_EBI1");
+        (void)bus_commit_route(o, "ICBID_MASTER_MDP0", "ICBID_SLAVE_MNOC_HF_MEM_NOC");
+    }
+    TraceEvents(TRACE_LEVEL_WARNING, TRACE_RESOURCE, "icb: firmware memory votes given up ok=%d", ok);
+}
+
 static int win_io_bus_vote(void* ctx, const char* path, const power_action_t* action)
 {
     owners_t* o = owners_of(ctx);
@@ -2651,6 +2674,8 @@ static int win_io_bus_vote(void* ctx, const char* path, const power_action_t* ac
     if (!ok)
         (void)icb_set_client_vote(&o->bus, path, action->u.icb.master, action->u.icb.slave,
                                   had ? old_ab : 0u, had ? old_ib : 0u);
+    else
+        bus_hand_over(o);
     owners_unlock(o);
     return ok;
 }
@@ -5427,6 +5452,7 @@ static owners_t* owners_create(VOID)
     o->tert_tdm_pin_init = (registry_query_u_long(L"TertTdmPinInit", 1u) != 0u);
     o->enable_qmp_load_state = (registry_query_u_long(L"EnableQmpLoadState", 0u) != 0u);
     o->wcn_vote_ldo16a = (registry_query_u_long(L"WcnVoteLdo16a", 1u) != 0u);
+    o->icb_hand_over = (registry_query_u_long(L"IcbHandOver", 1u) != 0u);
     o->touch_keep_on = (registry_query_u_long(L"TouchKeepOn", 1u) != 0u);
     o->adsp_rail_vote = (registry_query_u_long(L"AdspRailVote", 0u) != 0u);
     usb_vbus_start(registry_query_u_long(L"UsbVbusBoost", 0u));
