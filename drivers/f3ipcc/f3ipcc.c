@@ -8,6 +8,10 @@
  * interrupt that qcglink waits for pending in the GIC distributor. Replaces the 1 ms polling thread in the PEP (IpccBridge).
  * The other direction needs no driver: qcglink writes a value to an address from its tables (tools\patch_qcglink8250.py).
  *
+ * v2: not the power policy owner, so it has no D3 during a system sleep. The audio driver sends the DSP a last message on the
+ * way down and waits for the answer without a limit; v1 was already asleep by then and hibernation hung. After the resume from
+ * hibernation the IPCC starts from reset, its enables are written again with the system power IRP.
+ *
  * IOCTL 0x8F412000 on \\.\F3Ipcc (administrators): F3IPCC_STATUS.
  */
 #include <ntddk.h>
@@ -57,6 +61,7 @@ static EVT_WDF_INTERRUPT_ISR EvtIsr;
 static EVT_WDF_INTERRUPT_ENABLE EvtEnable;
 static EVT_WDF_INTERRUPT_DISABLE EvtDisable;
 static EVT_WDF_IO_QUEUE_IO_DEVICE_CONTROL EvtIoctl;
+static EVT_WDFDEVICE_WDM_IRP_PREPROCESS EvtSetPower;
 
 static ULONG R32(volatile UCHAR *b, ULONG o) { return READ_REGISTER_ULONG((volatile ULONG *)(b + o)); }
 static VOID W32(volatile UCHAR *b, ULONG o, ULONG v) { WRITE_REGISTER_ULONG((volatile ULONG *)(b + o), v); }
@@ -107,6 +112,20 @@ static NTSTATUS EvtDisable(WDFINTERRUPT Int, WDFDEVICE Dev)
     return STATUS_SUCCESS;
 }
 
+static NTSTATUS EvtSetPower(WDFDEVICE Dev, PIRP Irp)
+{
+    PIO_STACK_LOCATION sl = IoGetCurrentIrpStackLocation(Irp);
+    DEV_CTX *c = Ctx(Dev);
+    if (sl->Parameters.Power.Type == SystemPowerState && sl->Parameters.Power.State.SystemState == PowerSystemWorking &&
+        c->Ipcc && c->Gicd) {
+        WdfInterruptAcquireLock(c->Int);
+        (void)EvtEnable(c->Int, Dev);
+        WdfInterruptReleaseLock(c->Int);
+    }
+    IoSkipCurrentIrpStackLocation(Irp);
+    return WdfDeviceWdmDispatchPreprocessedIrp(Dev, Irp);
+}
+
 static PVOID MapPa(ULONGLONG pa, SIZE_T len)
 {
     PHYSICAL_ADDRESS p; p.QuadPart = (LONGLONG)pa;
@@ -137,7 +156,7 @@ static VOID EvtIoctl(WDFQUEUE Q, WDFREQUEST Req, size_t OutLen, size_t InLen, UL
     UNREFERENCED_PARAMETER(OutLen); UNREFERENCED_PARAMETER(InLen);
     if (Code == IOCTL_F3IPCC_STATUS) {
         st = WdfRequestRetrieveOutputBuffer(Req, sizeof(*o), (PVOID *)&o, NULL);
-        if (NT_SUCCESS(st)) { *o = Ctx(WdfIoQueueGetDevice(Q))->S; o->Version = 1; n = sizeof(*o); }
+        if (NT_SUCCESS(st)) { *o = Ctx(WdfIoQueueGetDevice(Q))->S; o->Version = 2; n = sizeof(*o); }
     }
     WdfRequestCompleteWithInformation(Req, st, n);
 }
@@ -145,12 +164,15 @@ static VOID EvtIoctl(WDFQUEUE Q, WDFREQUEST Req, size_t OutLen, size_t InLen, UL
 static NTSTATUS EvtAdd(WDFDRIVER Drv, PWDFDEVICE_INIT Init)
 {
     WDF_PNPPOWER_EVENT_CALLBACKS pnp; WDF_OBJECT_ATTRIBUTES a; WDF_INTERRUPT_CONFIG ic; WDF_IO_QUEUE_CONFIG qc;
-    WDFDEVICE dev; NTSTATUS st; DECLARE_CONST_UNICODE_STRING(link, L"\\DosDevices\\F3Ipcc");
+    WDFDEVICE dev; NTSTATUS st; UCHAR minor = IRP_MN_SET_POWER; DECLARE_CONST_UNICODE_STRING(link, L"\\DosDevices\\F3Ipcc");
     UNREFERENCED_PARAMETER(Drv);
     WDF_PNPPOWER_EVENT_CALLBACKS_INIT(&pnp);
     pnp.EvtDevicePrepareHardware = EvtPrepare;
     pnp.EvtDeviceReleaseHardware = EvtRelease;
     WdfDeviceInitSetPnpPowerEventCallbacks(Init, &pnp);
+    WdfDeviceInitSetPowerPolicyOwnership(Init, FALSE);
+    st = WdfDeviceInitAssignWdmIrpPreprocessCallback(Init, EvtSetPower, IRP_MJ_POWER, &minor, 1);
+    if (!NT_SUCCESS(st)) return st;
     WDF_OBJECT_ATTRIBUTES_INIT_CONTEXT_TYPE(&a, DEV_CTX);
     st = WdfDeviceCreate(&Init, &a, &dev);
     if (!NT_SUCCESS(st)) return st;

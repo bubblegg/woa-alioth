@@ -109,6 +109,7 @@ typedef struct cpu_bus {
     BOOLEAN use_ddr;
     BOOLEAN present;        /* lock: objects + mapping valid */
     BOOLEAN running;        /* lock */
+    BOOLEAN paused;         /* lock: system sleep transition */
     volatile LONG drop_armed;
     ULONG voted_kbps;       /* work item only */
     uint64_t voted_epoch;   /* work item only; 0 = no vote held */
@@ -315,7 +316,7 @@ static VOID cpu_bus_work(WDFWORKITEM work)
     if (!b->use_ddr)
         return;
     KeAcquireSpinLock(&b->lock, &irql);
-    running = b->present && b->running;
+    running = b->present && b->running && !b->paused;
     any = aggregate(b, &ddr, &l3);
     KeReleaseSpinLock(&b->lock, irql);
     if (!running || !any || (ddr == b->voted_kbps && b->voted_epoch &&
@@ -371,7 +372,7 @@ VOID cpu_bus_note(ULONG domain, ULONG frequency_hz)
                     }
                 }
             }
-            if (b->use_ddr) {
+            if (b->use_ddr && !b->paused) {
                 if (ddr > b->voted_kbps || !b->voted_epoch)
                     WdfWorkItemEnqueue(b->work);            /* raise now */
                 else if (ddr < b->voted_kbps && !InterlockedExchange(&b->drop_armed, 1))
@@ -379,6 +380,31 @@ VOID cpu_bus_note(ULONG domain, ULONG frequency_hz)
             }
         }
     }
+    KeReleaseSpinLock(&b->lock, irql);
+}
+
+VOID cpu_bus_pause(BOOLEAN pause)
+{
+    cpu_bus_t* b = &g_cpu_bus;
+    KIRQL irql;
+    KeAcquireSpinLock(&b->lock, &irql);
+    b->paused = pause;
+    if (!pause && b->present && b->running)
+        WdfWorkItemEnqueue(b->work);
+    KeReleaseSpinLock(&b->lock, irql);
+}
+
+/* Resume from hibernation: the L3 clock and the DDR vote are the boot firmware's again. Only forget ours, the next CPU
+ * clock change writes both; the DDR vote also at once. */
+VOID cpu_bus_power_lost(VOID)
+{
+    cpu_bus_t* b = &g_cpu_bus;
+    KIRQL irql;
+    KeAcquireSpinLock(&b->lock, &irql);
+    b->l3_row = L3_LUT_ROWS;
+    b->voted_kbps = 0u;             /* the epoch stays: the client still holds its request, the next vote updates it */
+    if (b->present && b->running)
+        WdfWorkItemEnqueue(b->work);
     KeReleaseSpinLock(&b->lock, irql);
 }
 

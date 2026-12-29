@@ -1,0 +1,31 @@
+;
+; f3pciflt.inf - Poco F3 (alioth): f3pcie as upper filter on the PCI root bus (ACPI\PNP0A08).
+; After hibernation it brings the PCIe link of the Wi-Fi card up again before pci.sys touches the bus. Needs f3pcie.inf (service f3pcie).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Extension
+ClassGuid   = {e2f84ce7-8efa-411c-aa69-97454ca4cb57}
+ExtensionId = {6f6d0c5e-6a0b-4a53-9a5e-3f3bb1c1a827}
+Provider    = %Mfg%
+CatalogFile = f3pciflt.cat
+DriverVer   = 12/29/2026,1.0.0.1
+PnpLockdown = 1
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Flt_Inst, ACPI\PNP0A08
+
+[Flt_Inst.NT]
+
+[Flt_Inst.NT.HW]
+AddReg = Flt_Reg
+
+[Flt_Reg]
+HKR,,UpperFilters,0x00010008,"f3pcie"
+
+[Strings]
+Mfg  = "f3proj"
+Desc = "Poco F3 PCIe link after hibernation"

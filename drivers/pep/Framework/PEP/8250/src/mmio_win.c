@@ -100,6 +100,66 @@ static VOID map_gpucc_vote(mmio_t* mmio)
                     "clock: GPUCC vote mapped physical=%llX value=%08lX", window->physical, b);
 }
 
+#if defined(PEP_TARGET_8250)
+static VOID qup_votes(const mmio_t* mmio)
+{
+    /* SM8250: QUP wrapper common clocks (m_ahb, s_ahb, core, core_2x for wrap0/1/2) are never
+     * voted by the Kona descriptors; firmware leaves wrap0 s_ahb off (0x117008 = 0x80000002) and
+     * the first SE register access hangs a CPU (0x101). Vote them on in GCC_APCS_CLOCK_BRANCH_ENA
+     * (Linux gcc-sm8250.c enable bits) before any QUP client can start. */
+    {
+        ULONG v8 = 0, v10 = 0;
+        const ULONG m8 = (1u << 6) | (1u << 7) | (1u << 8) | (1u << 9) |       /* wrap0 common */
+                         (1u << 18) | (1u << 19) | (1u << 20) | (1u << 21);     /* wrap1 common */
+        const ULONG m10 = (1u << 0) | (1u << 1) | (1u << 2) | (1u << 3);        /* wrap2 common (SE clocks: per-device PEP votes) */
+        if (mmio_read32(&mmio->gcc, 0x52008u, &v8) && mmio_read32(&mmio->gcc, 0x52010u, &v10)) {
+            (void)mmio_write32(&mmio->gcc, 0x52008u, v8 | m8);
+            (void)mmio_write32(&mmio->gcc, 0x52010u, v10 | m10);
+            (void)mmio_read32(&mmio->gcc, 0x52008u, &v8);
+            (void)mmio_read32(&mmio->gcc, 0x52010u, &v10);
+        }
+        /* Ensure gcc_gpu_gpll0_clk_src (bit 15) and gcc_gpu_gpll0_div_clk_src (bit 16) are
+         * enabled in GCC_APCS_CLOCK_BRANCH_ENA_VOTE (0x52000) for GPUCC GMU RCG switching. */
+        {
+            ULONG v0 = 0;
+            if (mmio_read32(&mmio->gcc, 0x52000u, &v0)) {
+                (void)mmio_write32(&mmio->gcc, 0x52000u, v0 | (1u << 15) | (1u << 16));
+                (void)mmio_read32(&mmio->gcc, 0x52000u, &v0);
+            }
+        }
+        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL, "qcpep: QUP votes 52008=%08lX 52010=%08lX\n", v8, v10);
+        TraceEvents(TRACE_LEVEL_WARNING, TRACE_CLOCK, "clock: QUP wrapper votes 52008=%08lX 52010=%08lX",
+                    v8, v10);
+    }
+}
+
+static NTSTATUS video_ahb_on(const mmio_t* mmio)
+{
+    NTSTATUS video = STATUS_DEVICE_NOT_READY;
+    ULONG ahb = 0u, i;
+    if (mmio_read32(&mmio->gcc, 0x0B004u, &ahb) && ahb != MAXULONG &&
+        ((ahb & CBCR_CLK_ENABLE) || mmio_write32(&mmio->gcc, 0x0B004u, ahb | CBCR_CLK_ENABLE)))
+        for (i = 0u; i < 200u; ++i) {
+            if (mmio_read32(&mmio->gcc, 0x0B004u, &ahb) && !(ahb & 0x80000000u)) {
+                video = STATUS_SUCCESS;
+                break;
+            }
+            KeStallExecutionProcessor(1u);
+        }
+    return video;
+}
+
+/* Resume from hibernation, before any device powers up: the settings above that are made once per start and that no
+ * clock record knows about. Registers only, so any IRQL. 1 = the video clock controller can be read. */
+int mmio_power_lost(const mmio_t* mmio)
+{
+    if (!mmio->gcc.base)
+        return 0;
+    qup_votes(mmio);
+    return !mmio->videocc.base || NT_SUCCESS(video_ahb_on(mmio));
+}
+#endif
+
 /* clock_InitBases and TLMM_DeviceInit map their BSP controller ranges independently of the
  * RPMh DRV2 PnP memory desc. Unlike the obsolete all-or-nothing PrepareHardware mapper
  * above, these peripheral maps are activated at d0 only, after the PEP0 driver's live
@@ -144,34 +204,7 @@ NTSTATUS mmio_d0_map_peripherals(_Inout_ mmio_t* mmio)
                 "mmio: GCC/TLMM mapped GPLL0=%08lX GPIO52=%08lX attestation=pending", gcc_a, pin_a);
     map_gpucc_vote(mmio);
 #if defined(PEP_TARGET_8250)
-    /* SM8250: QUP wrapper common clocks (m_ahb, s_ahb, core, core_2x for wrap0/1/2) are never
-     * voted by the Kona descriptors; firmware leaves wrap0 s_ahb off (0x117008 = 0x80000002) and
-     * the first SE register access hangs a CPU (0x101). Vote them on in GCC_APCS_CLOCK_BRANCH_ENA
-     * (Linux gcc-sm8250.c enable bits) before any QUP client can start. */
-    {
-        ULONG v8 = 0, v10 = 0;
-        const ULONG m8 = (1u << 6) | (1u << 7) | (1u << 8) | (1u << 9) |       /* wrap0 common */
-                         (1u << 18) | (1u << 19) | (1u << 20) | (1u << 21);     /* wrap1 common */
-        const ULONG m10 = (1u << 0) | (1u << 1) | (1u << 2) | (1u << 3);        /* wrap2 common (SE clocks: per-device PEP votes) */
-        if (mmio_read32(&mmio->gcc, 0x52008u, &v8) && mmio_read32(&mmio->gcc, 0x52010u, &v10)) {
-            (void)mmio_write32(&mmio->gcc, 0x52008u, v8 | m8);
-            (void)mmio_write32(&mmio->gcc, 0x52010u, v10 | m10);
-            (void)mmio_read32(&mmio->gcc, 0x52008u, &v8);
-            (void)mmio_read32(&mmio->gcc, 0x52010u, &v10);
-        }
-        /* Ensure gcc_gpu_gpll0_clk_src (bit 15) and gcc_gpu_gpll0_div_clk_src (bit 16) are
-         * enabled in GCC_APCS_CLOCK_BRANCH_ENA_VOTE (0x52000) for GPUCC GMU RCG switching. */
-        {
-            ULONG v0 = 0;
-            if (mmio_read32(&mmio->gcc, 0x52000u, &v0)) {
-                (void)mmio_write32(&mmio->gcc, 0x52000u, v0 | (1u << 15) | (1u << 16));
-                (void)mmio_read32(&mmio->gcc, 0x52000u, &v0);
-            }
-        }
-        DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_INFO_LEVEL, "qcpep: QUP votes 52008=%08lX 52010=%08lX\n", v8, v10);
-        TraceEvents(TRACE_LEVEL_WARNING, TRACE_CLOCK, "clock: QUP wrapper votes 52008=%08lX 52010=%08lX",
-                    v8, v10);
-    }
+    qup_votes(mmio);
 #endif
     {
         const clock_window_t* window = clock_window_get(CLOCK_CTL_TCSR);
@@ -217,18 +250,8 @@ NTSTATUS mmio_d0_map_peripherals(_Inout_ mmio_t* mmio)
                              : STATUS_NOT_SUPPORTED;
 #if defined(PEP_TARGET_8250)
         if (NT_SUCCESS(video)) {
-            ULONG ahb = 0u, i;
-            video = STATUS_DEVICE_NOT_READY;
-            if (mmio_read32(&mmio->gcc, 0x0B004u, &ahb) && ahb != MAXULONG &&
-                ((ahb & CBCR_CLK_ENABLE) || mmio_write32(&mmio->gcc, 0x0B004u, ahb | CBCR_CLK_ENABLE)))
-                for (i = 0u; i < 200u; ++i) {
-                    if (mmio_read32(&mmio->gcc, 0x0B004u, &ahb) && !(ahb & 0x80000000u)) {
-                        video = STATUS_SUCCESS;
-                        break;
-                    }
-                    KeStallExecutionProcessor(1u);
-                }
-            TraceEvents(TRACE_LEVEL_WARNING, TRACE_CLOCK, "clock: gcc_video_ahb_clk always-on cbcr=%08lX", ahb);
+            video = video_ahb_on(mmio);
+            TraceEvents(TRACE_LEVEL_WARNING, TRACE_CLOCK, "clock: gcc_video_ahb_clk always-on status=%08lX", video);
         }
 #endif
         if (NT_SUCCESS(video))

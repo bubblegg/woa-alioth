@@ -122,6 +122,38 @@ static int check_hw(fs_gdsc_driver_t* d)
            (d->effective_hw_action == 0u || verify_hw(d, d->effective_hw_action));
 }
 
+int fs_gdsc_power_lost(fs_gdsc_driver_t* d)
+{
+    uint32_t raw = 0u, value;
+    if (!d || !d->bound || d->quarantined)
+        return 1;
+    if (!owned(d) || !d->io.read32(d->io.ctx, d->clock->gdscr_offset, &value))
+        return 0;
+    /* hardware control first off: a domain the hardware collapsed does not answer to software */
+    if (supports_hw_control(d) && (value & GDSCR_HW_CONTROL) && d->effective_hw_action != 3u) {
+        (void)d->io.write32(d->io.ctx, d->clock->gdscr_offset, value & ~GDSCR_HW_CONTROL);
+        d->io.barrier(d->io.ctx);
+    }
+    if (d->effective_action == FS_ENABLE) {
+        d->keep_on_off = 0u;
+        if (gcc_enable(&d->io, d->clock) != GCC_OK)
+            return 0;
+    } else if (d->effective_action == FS_DISABLE) {
+        if (!read_hw_raw(d, 0u, &raw))
+            return 0;
+        d->keep_on_off = d->keep_on && raw == FS_ENABLE ? 1u : 0u;
+        if (raw == FS_ENABLE && !d->keep_on && gcc_disable(&d->io, d->clock) != GCC_OK)
+            return 0;
+    }
+    if (d->effective_hw_action == 3u) {
+        if (!d->io.read32(d->io.ctx, d->clock->gdscr_offset, &value) ||
+            !d->io.write32(d->io.ctx, d->clock->gdscr_offset, value | GDSCR_HW_CONTROL))
+            return 0;
+        d->io.barrier(d->io.ctx);
+    }
+    return check_hw(d);
+}
+
 /* the HAL is MMIO RMW and verifies the same bit twice, retaining uncertain controller
  * state after any write failure. Caller holds the physical owner lock. */
 

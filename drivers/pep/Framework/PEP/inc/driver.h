@@ -76,6 +76,7 @@ typedef struct globals {
     PDRIVER_OBJECT driver_object;
     UNICODE_STRING services_registry_path;
     BOOLEAN control_dev_created;
+    BOOLEAN stay_in_d0; /* r102: the PEP device does not leave D0 for a system sleep */
     ULONGLONG spmi_connection_id;
     ioctl_config_t config;
 } globals_t;

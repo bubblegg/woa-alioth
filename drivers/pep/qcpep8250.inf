@@ -6,7 +6,7 @@ Signature   = "$WINDOWS NT$"
 Class       = System
 ClassGuid   = {4D36E97D-E325-11CE-BFC1-08002BE10318}
 Provider    = %QC%
-DriverVer   = 12/27/2026,1.0.8250.101
+DriverVer   = 12/29/2026,1.0.8250.109
 CatalogFile.ntarm64 = qcpep.cat
 PnpLockDown = 1
 
@@ -65,7 +65,7 @@ HKR ,Parameters, IpccBridge, %REG_DWORD%, 0x0
 HKR ,Parameters, TertTdmPinInit, %REG_DWORD%, 0x0
 HKR ,Parameters, IcbHandOver, %REG_DWORD%, 0x1       ; drop the boot firmware's memory votes a minute after the start
 HKR ,Parameters, VerboseTrace, 0x00010003, 0
-HKR ,Parameters, QmpLoadState, %REG_DWORD%, 0x2      ; tell the AOP that the sensor DSP is up
+HKR ,Parameters, QmpLoadState, %REG_DWORD%, 0x3      ; tell the AOP that the audio and sensor DSPs are up, as Android does
 HKR ,Parameters, RuntimeDStateAllow, 0x00000000, "\_SB.URS0;\_SB.URS0.USB0;\_SB.URS0.UFN0;\_SB.MMU1;\_SB.GPU0"
 HKR ,Parameters, VideoCcProbe, %REG_DWORD%, 0x1
 HKR ,Parameters, VideoPll, %REG_DWORD%, 0x1

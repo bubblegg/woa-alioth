@@ -40,7 +40,7 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
 | Cameras |  | ❌ |
 | Vibration, flashlight, infrared | no drivers | ❌ |
 | Modern Standby | wakes up. Not yet tested with the newest battery, USB-C and watchdog drivers | ⚠️ |
-| Hibernation, Fast Startup | in development, **crashes with this kit**; the setup turns both off | ❌ |
+| Hibernation, Fast Startup | works with a test start image, **crashes with the one in this kit**; the setup turns both off | ❌ |
 
 ## What was checked
 - `boot.img` from this repository is byte for byte the image in daily use.
@@ -67,9 +67,10 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   Before, a thread in the PEP polled and signalled blindly, about 125 times per second. Sensors and sound work with it on the phone since 29 December 2026.
 - **Fixed on 29 December 2026: `qcglink8250` signalled nobody.** The kit before this change wrote its signal to the audio and sensor processors to the
   wrong register, so requests to stop them never arrived. The INF now names the right one (`IPC_REGISTER_PA`). Please update.
-- **Hibernation** resumed twice in a row on the phone, with touch, sound, microphone, graphics, Bluetooth and USB working afterwards. The driver parts
-  that are finished are here (`cs35l41amp`, `f3typec`, `f3ptcc`, `f3wdt`, `qcglink8250`, `QcTrEE8250`). Still missing: the PEP part, a start image
-  with a FACS table, and Wi-Fi after the resume.
+- **Hibernation** works on the phone since 29 December 2026, but not with this kit's start image yet: it needs an ACPI FACS table. With a test image the
+  same Windows session came back every time, also twice in a row, about 40 seconds after the start: touch, sound, microphone, graphics, Bluetooth, sensors,
+  USB and Wi-Fi (`f3pcie` brings the link up again before Windows touches the bus, `f3pciflt` puts it there). All driver parts are in this kit. Windows
+  gives apps a silent microphone until the phone is unlocked after hibernation. Not tested: hours in hibernation.
 - **A second Poco F3** runs this kit with Windows 26300. Its owner reports display, GPU, touch, sound, Wi-Fi, buttons, charging and USB-C working. The setup
   scripts had not run there, which caused blue screens (sensor processor) and USB-C trouble; adding the skipped steps made the sensors start
   and USB-C work. Whether the blue screens are gone is not confirmed yet. See [INSTALL.md](INSTALL.md#blue-screens-or-missing-parts).

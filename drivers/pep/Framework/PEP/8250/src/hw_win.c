@@ -52,6 +52,9 @@
 #include "fs_votes.h"
 #include "trace.h"
 #include "lpi.h"
+#include "qmp_win.h"
+#include "cpu_bus_win.h"
+#include "bus_dcvs_win.h"
 #include "hw_win.tmh"
 
 NTSTATUS pep_publish_verified_molokai_graph(_Inout_ res_graph_t* graph,
@@ -129,6 +132,9 @@ typedef struct owners {
      * completion. KMUTEX serializes without raising IRQL; physical work still requires the
      * independently established native hardware owner. */
 
+    volatile LONG power_lost;  /* r102: see power_loss_restore */
+    ULONGLONG hand_over_from;  /* interrupt time the wait for bus_hand_over counts from */
+    UCHAR clock_stale[CLOCK_TABLE_MAX]; /* the registers do not show our vote: write it, do not only verify it */
     KMUTEX lock;          /* owner operations and peer queries. */
     FAST_MUTEX tlmm_lock; /* tlmm-only, never nests the WDF IRQ wait lock. */
     KMUTEX rpmh_lock;     /* shared TCS/ISR/ACK serialization. */
@@ -284,6 +290,8 @@ static res_graph_t* g_quarantined_preload_graph;
  * DriverEntry BEFORE WdfDriverCreate can dispatch PnP. */
 
 static KMUTEX g_win_lifecycle_lock;
+
+static void power_loss_restore(owners_t* o);
 
 VOID hw_backend_win_lifecycle_init(VOID)
 {
@@ -1190,8 +1198,11 @@ static int owners_lock(owners_t* o)
 
     if (!o || KeGetCurrentIrql() > APC_LEVEL || !lpi_io_enter())
         return 0;
-    if (KeWaitForSingleObject(&o->lock, Executive, KernelMode, FALSE, NULL) == STATUS_SUCCESS)
+    if (KeWaitForSingleObject(&o->lock, Executive, KernelMode, FALSE, NULL) == STATUS_SUCCESS) {
+        if (InterlockedExchange(&o->power_lost, 0))
+            power_loss_restore(o);
         return 1;
+    }
     lpi_io_leave();
     return 0;
 }
@@ -1771,7 +1782,9 @@ static int clock_apply_aggregate(owners_t* o, ULONG ci, int previously_enabled, 
     clock_aggregate(o, ci, &enabled, &hz);
     if (enabled)
         video_rate_sync(o, &gcc_clocks[ci]); /* source first, then the branch. */
-    ok = clock_commit_aggregate(o, ci, previously_enabled, previous_hz);
+    ok = clock_commit_aggregate(o, ci, previously_enabled && !o->clock_stale[ci], previous_hz);
+    if (ok)
+        o->clock_stale[ci] = 0u;
     if (!enabled)
         video_rate_sync(o, &gcc_clocks[ci]); /* branch off first, then the source. */
     return ok;
@@ -2644,7 +2657,7 @@ static void bus_hand_over(owners_t* o)
     static ULONG failures;
     uint32_t saved[ICB_MAX_BCMS];
     int ok;
-    if (!o->icb_hand_over || o->bus.handed_over || failures >= 3u || KeQueryInterruptTime() < 60ull * 10000000ull ||
+    if (!o->icb_hand_over || o->bus.handed_over || failures >= 3u || KeQueryInterruptTime() < o->hand_over_from + 60ull * 10000000ull ||
         !icb_hand_over_ready(&o->bus))
         return;
     icb_hand_over(&o->bus, saved);
@@ -8014,6 +8027,298 @@ static void usb_vbus_start(ULONG mode)
     g_usb_vbus_mode = mode;
     if (NT_SUCCESS(PsCreateSystemThread(&th, THREAD_ALL_ACCESS, NULL, NULL, NULL, usb_vbus_thread, NULL)))
         ZwClose(th);
+}
+
+/* ---------------------------------------------------------------- r102: resume from hibernation
+ * The kernel comes back from the hibernation file as if nothing had happened, but the SoC made a cold start: RPMh has the boot
+ * firmware's votes, and clocks, power domains and the RPMh controller are as UEFI left them. Our records are still complete
+ * (a system sleep makes no D3 votes, see pep_complete_dx_backend), so the hardware is brought to the records: controller,
+ * rails, buses, domains, clocks. The device requests that follow then verify what they expect.
+ * Runs once, in the first owner operation, with the owner lock held. */
+enum { PL_COUNT, PL_RESOURCES, PL_COMMANDS, PL_FAILED, PL_RESULT, PL_IRQ_ENABLE, PL_GIC, PL_DOMAINS, PL_CLOCKS, PL_CLOCKS_FAILED,
+       PL_CLOCK_FIRST, PL_MS, PL_WAITING, PL_AFTER, PL_MONITORS, PL_BANKS, PL_FIELDS };
+static ULONG g_power_loss[PL_FIELDS];              /* Parameters\PowerLossDiag */
+static ULONG g_power_loss_step[16];                 /* tick count at: resume, restore, votes, domains, clocks, end, then the later steps */
+static void power_loss_mark(ULONG step)
+{
+    LARGE_INTEGER now;
+    KeQueryTickCount(&now);
+    g_power_loss_step[step] = now.LowPart;
+}
+static void power_loss_later(ULONG step)            /* a gap in between, so a dump shows which step it was */
+{
+    LARGE_INTEGER gap;
+    power_loss_mark(step);
+    gap.QuadPart = -100 * 10000;
+    (void)KeDelayExecutionThread(KernelMode, FALSE, &gap);
+}
+static tcs_command_t g_replay[RPMH_SLEEP_RESOURCES]; /* owner lock */
+static WORK_QUEUE_ITEM g_power_loss_work, g_power_loss_first;
+static KDPC g_power_loss_dpc;
+static int g_power_loss_video;                    /* the video clock controller answers */
+static PCALLBACK_OBJECT g_power_state;
+
+VOID hw_backend_win_power_lost(VOID)
+{
+    win_backend_instance_t* instance = g_win_backend;
+    owners_t* o = instance ? instance->io.owners : NULL;
+    if (!o)
+        return;
+    RtlZeroMemory(g_power_loss_step, sizeof(g_power_loss_step));
+    power_loss_mark(0u);
+    g_power_loss_video = mmio_power_lost(&o->mmio);
+    InterlockedExchange(&o->power_lost, 1);
+    (void)KeInsertQueueDpc(&g_power_loss_dpc, NULL, NULL);
+}
+
+/* The restore itself: right after the resume, and at the latest before the first device gets its power (every D0 of a
+ * system transition comes through here, whether or not it has votes of its own). */
+VOID hw_backend_win_power_settle(VOID)
+{
+    win_backend_instance_t* instance = g_win_backend;
+    owners_t* o = instance ? instance->io.owners : NULL;
+    if (o && o->power_lost && owners_lock(o))
+        owners_unlock(o);
+}
+
+static WORKER_THREAD_ROUTINE power_loss_now;
+static VOID power_loss_now(PVOID unused)
+{
+    UNREFERENCED_PARAMETER(unused);
+    hw_backend_win_power_settle();
+}
+
+static KDEFERRED_ROUTINE power_loss_dpc;
+static VOID power_loss_dpc(PKDPC dpc, PVOID context, PVOID a, PVOID b)
+{
+    UNREFERENCED_PARAMETER(dpc); UNREFERENCED_PARAMETER(context); UNREFERENCED_PARAMETER(a); UNREFERENCED_PARAMETER(b);
+    ExQueueWorkItem(&g_power_loss_first, CriticalWorkQueue);
+}
+
+static void power_loss_controller(owners_t* o)
+{
+    uint32_t v = 0u, slot, mask = o->os_rsc_lease.granted_amcs;
+    g_power_loss[PL_WAITING] = o->rpmh_wait.active_req ? 1u : 0u;
+    for (slot = 0u; slot < MOLOKAI_WIN_AMC_CNT; ++slot) {
+        if (rpmh_read(o, TCS_STATUS(slot), &v) && (v & TCS_STATUS_IDLE)) {
+            (void)rpmh_write(o, TCS_ENABLE(slot), 0u);
+            (void)rpmh_write(o, TCS_WAIT(slot), 0u);
+        }
+        o->rpmh.last_completed_command_mask[slot] = 0u;
+        o->rpmh.last_completed_dependency_mask[slot] = 0u;
+    }
+    o->rpmh.completed_amc_mask = 0u;
+    (void)rpmh_write(o, TCS_IRQ_CLEAR, mask);
+    if (rpmh_read(o, TCS_IRQ_ENABLE, &v)) {
+        g_power_loss[PL_IRQ_ENABLE] = v;
+        (void)rpmh_write(o, TCS_IRQ_ENABLE, v | mask);
+    }
+    io_barrier(o);
+    if (o->d0_gic.base) {
+        v = READ_REGISTER_ULONG((volatile ULONG*)(o->d0_gic.base + GICD_ISENABLER1));
+        g_power_loss[PL_GIC] = v;
+        if (!(v & GICD_INTID37_BIT))
+            WRITE_REGISTER_ULONG((volatile ULONG*)(o->d0_gic.base + GICD_ISENABLER1), (ULONG)GICD_INTID37_BIT);
+    }
+    rpmh_sleep_power_lost(&o->sleep);
+}
+
+/* the bus vote we had, but not below the boot firmware's: its screen is still being scanned out */
+static uint32_t power_loss_bcm(owners_t* o, uint32_t address, uint32_t vote)
+{
+    uint32_t i, x, y, fx, fy, inherited;
+    vote &= ~BCM_COMMIT;
+    for (i = 0u; i < o->bus.bcm_cnt && i < icb_bcm_node_cnt; ++i)
+        if (o->bus.bcms[i].address_known && o->bus.bcms[i].address == address)
+            break;
+    if (i < o->bus.bcm_cnt && i < icb_bcm_node_cnt && (o->bus.inherited[i] & BCM_VALID)) {
+        inherited = o->bus.inherited[i];
+        if (icb_bcm_nodes[i].kind == BCM_KIND_VECTOR)
+            vote |= inherited & BCM_VOTE_MASK;
+        else {
+            x = (vote >> BCM_VOTE_X_SHIFT) & BCM_VOTE_MASK; y = vote & BCM_VOTE_MASK;
+            fx = (inherited >> BCM_VOTE_X_SHIFT) & BCM_VOTE_MASK; fy = inherited & BCM_VOTE_MASK;
+            vote = ((x > fx ? x : fx) << BCM_VOTE_X_SHIFT) | (y > fy ? y : fy);
+        }
+    }
+    vote &= (BCM_VOTE_MASK << BCM_VOTE_X_SHIFT) | BCM_VOTE_MASK;
+    return vote ? vote | BCM_VALID | BCM_COMMIT : 0u;
+}
+
+static int power_loss_send(owners_t* o, uint8_t client, uint32_t count)
+{
+    uint32_t i, n;
+    for (i = 0u; i < count; i += n) {
+        rpmh_tcs_result_t r;
+        n = count - i < 8u ? count - i : 8u;
+        r = rpmh_submit_active(o, client, &g_replay[i], n, NULL);
+        if (r != TCS_OK) {
+            if (!g_power_loss[PL_FAILED]++)
+                g_power_loss[PL_RESULT] = (ULONG)r;
+            if (o->rpmh_write_fence.quarantined)
+                return 0;
+        } else
+            g_power_loss[PL_COMMANDS] += n;
+    }
+    return 1;
+}
+
+static void power_loss_votes(owners_t* o)
+{
+    const rpmh_sleep_t* s = &o->sleep;
+    uint32_t i, k, n = 0u, total = s->resource_count;
+    g_power_loss[PL_RESOURCES] = total | (s->cache_invalid ? 0x80000000u : 0u);
+    for (i = 0u; i < total; ++i) {              /* ARC and VRM, in the order they were first voted */
+        uint32_t address = s->resources[i].address, kind = (address >> 16) & 7u, on = s->resources[i].active;
+        if (kind != 3u && kind != 4u)
+            continue;
+        if (kind == 4u) {                       /* a regulator we hold off stays as the firmware has it */
+            on = 1u;
+            for (k = 0u; k < total; ++k)
+                if (s->resources[k].address == (address & ~0xFu) + 4u)
+                    on = s->resources[k].active;
+        }
+        if (!on)
+            continue;
+        g_replay[n].address = address; g_replay[n].data = s->resources[i].active; g_replay[n].read = 0u;
+        ++n;
+    }
+    if (!power_loss_send(o, RPMH_CLIENT_RAIL, n))
+        return;
+    power_loss_mark(13u);
+    o->bus.inherited_state = 0u;                /* as after a start: firmware floor, given up again after a minute */
+    o->bus.handed_over = 0u;
+    o->hand_over_from = KeQueryInterruptTime();
+    bus_seed_inherited(o);
+    power_loss_mark(14u);
+    for (i = 0u, n = 0u; i < total; ++i) {
+        uint32_t address = s->resources[i].address, vote;
+        if (((address >> 16) & 7u) != 5u || (vote = power_loss_bcm(o, address, s->resources[i].active)) == 0u)
+            continue;
+        g_replay[n].address = address; g_replay[n].data = vote; g_replay[n].read = 0u;
+        ++n;
+    }
+    (void)power_loss_send(o, RPMH_CLIENT_BUS, n);
+}
+
+static void power_loss_clocks(owners_t* o)
+{
+    ULONG ci, hz;
+    int enabled;
+    RtlZeroMemory(o->clock_programmed_hz, sizeof(o->clock_programmed_hz));
+    RtlZeroMemory(o->clock_uncertain, sizeof(o->clock_uncertain));
+    RtlZeroMemory(o->clock_kept_on, sizeof(o->clock_kept_on));
+    RtlFillMemory(o->clock_stale, sizeof(o->clock_stale), 1);
+    RtlZeroMemory((void*)o->video_rate, sizeof(o->video_rate));
+    for (ci = 0u; ci < gcc_clock_cnt && ci < CLOCK_TABLE_MAX; ++ci) {
+        gcc_state_t raw;
+        clock_aggregate(o, ci, &enabled, &hz);
+        if (!enabled)
+            continue;
+        ++g_power_loss[PL_CLOCKS];
+        /* the storage controller is running on the firmware's clocks, do not switch them under it */
+        if (!strncmp(gcc_clocks[ci].name, "gcc_ufs", 7) && clock_read_raw(o, &gcc_clocks[ci], &raw) && raw.enabled)
+            continue;
+        video_rate_sync(o, &gcc_clocks[ci]);
+        if (clock_commit_aggregate(o, ci, 0, 0u)) {
+            o->clock_stale[ci] = 0u;
+            continue;
+        }
+        o->clock_uncertain[ci] = 0u;            /* the device's own request tries again, clock_stale makes it a real write */
+        if (!g_power_loss[PL_CLOCKS_FAILED]++)
+            g_power_loss[PL_CLOCK_FIRST] = ci;
+        TraceEvents(TRACE_LEVEL_WARNING, TRACE_CLOCK, "power loss: clock %s not restored", gcc_clocks[ci].name);
+    }
+}
+
+/* not inlined: owners_lock is on every path, its stack frame has to stay small */
+DECLSPEC_NOINLINE static void power_loss_restore(owners_t* o)
+{
+    fs_gdsc_driver_t* domains[] = {
+        &o->ufs_domain_owner, &o->display_domain, &o->pcie_domains[0].driver, &o->pcie_domains[1].driver,
+        &o->extra_domains[0].driver, &o->extra_domains[1].driver, &o->extra_domains[2].driver, &o->extra_domains[3].driver,
+        &o->usb_domain.driver };
+    ULONGLONG start = KeQueryInterruptTime();
+    ULONG i, count = g_power_loss[PL_COUNT];
+    RtlZeroMemory(g_power_loss, sizeof(g_power_loss));
+    g_power_loss[PL_COUNT] = count + 1u;
+    power_loss_mark(1u);
+    if (o->rpmh_live && o->d0_rsc.base) {
+        power_loss_controller(o);
+        power_loss_mark(2u);
+        power_loss_votes(o);
+        power_loss_mark(3u);
+        for (i = 0u; i < RTL_NUMBER_OF(domains); ++i)
+            if ((i >= 5u && i <= 7u && !g_power_loss_video) || !fs_gdsc_power_lost(domains[i])) {  /* 5..7: video */
+                g_power_loss[PL_DOMAINS] |= 1u << i;
+                TraceEvents(TRACE_LEVEL_WARNING, TRACE_RESOURCE, "power loss: domain %s not restored", domains[i]->domain);
+            }
+        power_loss_mark(4u);
+        power_loss_clocks(o);
+    }
+    power_loss_mark(5u);
+    g_power_loss[PL_MS] = (ULONG)((KeQueryInterruptTime() - start) / 10000u);
+    TraceEvents(TRACE_LEVEL_WARNING, TRACE_RPMH, "power loss: commands=%lu failed=%lu domains=%03lX clocks=%lu/%lu ms=%lu",
+                g_power_loss[PL_COMMANDS], g_power_loss[PL_FAILED], g_power_loss[PL_DOMAINS], g_power_loss[PL_CLOCKS_FAILED],
+                g_power_loss[PL_CLOCKS], g_power_loss[PL_MS]);
+    ExQueueWorkItem(&g_power_loss_work, DelayedWorkQueue);
+}
+
+/* the parts that are not needed for the first device request */
+static WORKER_THREAD_ROUTINE power_loss_after;
+static VOID power_loss_after(PVOID unused)
+{
+    static const WCHAR path[] = L"\\Registry\\Machine\\System\\CurrentControlSet\\Services\\qcpep_8480\\Parameters";
+    win_backend_instance_t* instance = g_win_backend;
+    UNICODE_STRING us, name;
+    OBJECT_ATTRIBUTES oa;
+    HANDLE h = NULL;
+    UNREFERENCED_PARAMETER(unused);
+    if (!instance || !instance->io.owners)
+        return;
+    power_loss_later(6u);
+    if (instance->io.owners->tert_tdm_pin_init)
+        audio_init_tert_tdm_pins(&instance->io);
+    power_loss_later(7u);
+    qmp_win_power_lost(instance->io.dev);
+    power_loss_later(8u);
+    cpu_bus_power_lost();
+    power_loss_later(9u);
+    g_power_loss[PL_MONITORS] = (ULONG)bus_dcvs_stop(instance->io.dev);
+    power_loss_later(10u);
+    bus_dcvs_start(instance->io.dev);
+    power_loss_later(11u);
+    g_power_loss[PL_BANKS] = (ULONG)hw_backend_win_sleep_bind(instance->io.dev);
+    power_loss_later(12u);
+    g_power_loss[PL_AFTER] = 1u;
+    RtlInitUnicodeString(&us, path);
+    RtlInitUnicodeString(&name, L"PowerLossDiag");
+    InitializeObjectAttributes(&oa, &us, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, NULL, NULL);
+    if (NT_SUCCESS(ZwOpenKey(&h, KEY_SET_VALUE, &oa))) {
+        (void)ZwSetValueKey(h, &name, 0u, REG_BINARY, g_power_loss, sizeof(g_power_loss));
+        ZwClose(h);
+    }
+}
+
+/* \Callback\PowerState: a CPU clock change must not leave an RPMh request half way in the hibernation file */
+static CALLBACK_FUNCTION power_state_changed;
+static VOID power_state_changed(PVOID context, PVOID what, PVOID awake)
+{
+    UNREFERENCED_PARAMETER(context);
+    if ((ULONG_PTR)what == PO_CB_SYSTEM_STATE_LOCK)
+        cpu_bus_pause(awake ? FALSE : TRUE);
+}
+
+VOID hw_backend_win_power_loss_init(VOID)
+{
+    UNICODE_STRING name = RTL_CONSTANT_STRING(L"\\Callback\\PowerState");
+    OBJECT_ATTRIBUTES oa;
+    ExInitializeWorkItem(&g_power_loss_work, power_loss_after, NULL);
+    ExInitializeWorkItem(&g_power_loss_first, power_loss_now, NULL);
+    KeInitializeDpc(&g_power_loss_dpc, power_loss_dpc, NULL);
+    InitializeObjectAttributes(&oa, &name, OBJ_CASE_INSENSITIVE | OBJ_KERNEL_HANDLE, NULL, NULL);
+    if (NT_SUCCESS(ExCreateCallback(&g_power_state, &oa, FALSE, TRUE)))
+        (void)ExRegisterCallback(g_power_state, power_state_changed, NULL);
 }
 
 static NTSTATUS hw_backend_win_try_publish_locked(_In_ WDFDEVICE dev)

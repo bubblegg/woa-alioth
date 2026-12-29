@@ -5,6 +5,9 @@
  * with direct GCC writes (no clock driver), plus woa-pipa pipapwr SmmuMapPcie (SIDs 0x1C00/0x1C01 ->
  * a free context bank, S1_TRANS_S2_BYPASS, SCTLR.M=0). Verified live with f3dev\pcie_up.ps1 (bus1 = 110117CB).
  * Result: Services\f3pcie\Parameters  Step, PhyStatus, LinkStatus, Ltssm, Bus1Id, ClockErrors, SmmuCb.
+ * v27, hibernation: it ends with a cold start, so clocks, PHY, link, BDF-to-SID table and SMMU entries are gone while Windows
+ * believes the bus is still there; the first access of pci.sys then hangs the SoC. f3pcie is therefore also an upper filter on the PCI
+ * root bus (ACPI\PNP0A08, f3pciflt.inf): it holds the S0 power request after hibernation until the link is up again (PcieResume).
  * Never touch PARF/DBI/PHY unless the GDSC and cfg_ahb clock run: that stalls the bus (hard reset).
  */
 #include <ntddk.h>
@@ -71,6 +74,7 @@ static VOID Tlmm(ULONG pin, ULONG ctl, LONG out)
 }
 
 static ULONG g_PowerOffMs = 200;
+static BOOLEAN g_Resume;          /* bring-up after hibernation: BT_EN belongs to f3bt, which may already have started the Bluetooth half */
 static ULONG TlmmState(ULONG pin)      /* cfg[15:0] | in_out[1:0] << 16 */
 {
     volatile UCHAR *b = Map(TLMM_PA + 0x1000ULL * pin, 8); ULONG v;
@@ -147,8 +151,8 @@ static VOID PcieController(VOID)
     g_St.WlanEnWas = TlmmState(20); g_St.BtEnWas = TlmmState(21);
     /* v16: full power cycle (Linux pwrseq-qcom-wcn style): enables low for PowerOffMs, so every boot starts the
        QCA6390 from a known off state; a stuck card survived reboots + PERST# cycles (v14/v15, 3 boots, Code 10). */
-    if (g_PowerOffMs) { Tlmm(20, 0x200, 0); Tlmm(21, 0x200, 0); SleepMs(g_PowerOffMs); }
-    Tlmm(21, 0x3 | (7 << 6) | 0x200, 1); SleepMs(20);
+    if (g_PowerOffMs) { Tlmm(20, 0x200, 0); if (!g_Resume) Tlmm(21, 0x200, 0); SleepMs(g_PowerOffMs); }
+    if (!g_Resume) { Tlmm(21, 0x3 | (7 << 6) | 0x200, 1); SleepMs(20); }
     Tlmm(20, 0x3 | (7 << 6) | 0x200, 1); SleepMs(20);
     g_St.Step = 1; Crumb(0x20);
 
@@ -560,6 +564,108 @@ static VOID Phase(WDFDRIVER drv, BOOLEAN early)
     SaveStatus(drv);
 }
 
+/* ---- hibernation: upper filter on the PCI root bus ---- */
+typedef struct { PIO_WORKITEM Work; PIRP Irp; } FLT_CTX;
+WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(FLT_CTX, FltCtx)
+static ULONG g_SmrSave[128], g_SmrN;      /* valid stream table entries when hibernation started, without ours */
+static LONG g_PowerLost;
+static ULONG g_ResCount;
+
+static BOOLEAN IsPcieSid(ULONG smr) { return (smr & 0x7FFF) == 0x1C00 || (smr & 0x7FFF) == 0x1C01; }
+
+static VOID SmmuSave(VOID)
+{
+    volatile UCHAR *b = Map(SMMU_PA, 0x1000); ULONG i;
+    if (!b) return;
+    g_SmrN = RD(b, 0x20) & 0xFF;
+    if (g_SmrN > RTL_NUMBER_OF(g_SmrSave)) g_SmrN = 0;
+    for (i = 0; i < g_SmrN; i++) { ULONG v = RD(b, 0x800 + 4 * i); g_SmrSave[i] = ((v & 0x80000000u) && !IsPcieSid(v)) ? v : 0; }
+    MmUnmapIoSpace((PVOID)b, 0x1000);
+}
+
+/* qcsmmu writes its whole table back after hibernation, without our two entries: wait for the last one, then map again.
+   Returns the waiting time in ms, bit 31 = it never became complete. */
+static ULONG SmmuWait(VOID)
+{
+    volatile UCHAR *b = Map(SMMU_PA, 0x1000); ULONG i, ms;
+    if (!b) return 0xFFFFFFFF;
+    for (ms = 0; ms < 5000; ms += 10) {
+        for (i = 0; i < g_SmrN; i++) if (g_SmrSave[i] && RD(b, 0x800 + 4 * i) != g_SmrSave[i]) break;
+        if (i == g_SmrN) break;
+        SleepMs(10);
+    }
+    MmUnmapIoSpace((PVOID)b, 0x1000);
+    return ms < 5000 ? ms : (ms | 0x80000000u);
+}
+
+static VOID PcieResume(WDFDRIVER drv)
+{
+    WDFKEY key; ULONGLONG t0 = KeQueryInterruptTime(); ULONG wait = 0, step; BOOLEAN kept;
+    DECLARE_CONST_UNICODE_STRING(n0, L"ResumeCount"); DECLARE_CONST_UNICODE_STRING(n1, L"ResumeStep"); DECLARE_CONST_UNICODE_STRING(n2, L"ResumeMs");
+    DECLARE_CONST_UNICODE_STRING(n3, L"ResumeSmmuWait"); DECLARE_CONST_UNICODE_STRING(n4, L"ResumeLink"); DECLARE_CONST_UNICODE_STRING(n5, L"ResumeErrors");
+    if (!g_Mode || !MapAll()) return;
+    RtlZeroMemory(&g_St, sizeof(g_St));
+    g_FirstStart = FALSE; g_Resume = TRUE;
+    PcieController();                                    /* returns at once when the link survived (hibernation was cancelled) */
+    kept = g_St.Step == 8;
+    if (!kept) PcieLink();
+    g_Resume = FALSE; step = g_St.Step;
+    wait = SmmuWait();
+    SleepMs(20);
+    SmmuMapPcie();
+    g_ResCount++;
+    if (!NT_SUCCESS(OpenParams(drv, KEY_WRITE, &key))) return;
+    WdfRegistryAssignULong(key, &n0, g_ResCount); WdfRegistryAssignULong(key, &n1, step);
+    WdfRegistryAssignULong(key, &n2, (ULONG)((KeQueryInterruptTime() - t0) / 10000)); WdfRegistryAssignULong(key, &n3, wait);
+    WdfRegistryAssignULong(key, &n4, g_St.LinkStatus); WdfRegistryAssignULong(key, &n5, g_St.ClockErrors);
+    WdfRegistryClose(key);
+    SaveStatus(drv);
+}
+
+static IO_WORKITEM_ROUTINE FltResumeWork;
+static VOID FltResumeWork(PDEVICE_OBJECT dobj, PVOID ctx)
+{
+    WDFDEVICE dev = (WDFDEVICE)ctx; PIRP irp = FltCtx(dev)->Irp;
+    UNREFERENCED_PARAMETER(dobj);
+    PcieResume(WdfDeviceGetDriver(dev));
+    IoSkipCurrentIrpStackLocation(irp);
+    (VOID)WdfDeviceWdmDispatchPreprocessedIrp(dev, irp);
+}
+
+static EVT_WDFDEVICE_WDM_IRP_PREPROCESS FltPower;
+static NTSTATUS FltPower(WDFDEVICE dev, PIRP irp)
+{
+    PIO_STACK_LOCATION sl = IoGetCurrentIrpStackLocation(irp);
+    if (sl->Parameters.Power.Type == SystemPowerState) {
+        if (sl->Parameters.Power.State.SystemState == PowerSystemHibernate) { SmmuSave(); InterlockedExchange(&g_PowerLost, 1); }
+        else if (sl->Parameters.Power.State.SystemState == PowerSystemWorking && InterlockedExchange(&g_PowerLost, 0)) {
+            /* not on this thread: the same one may have to wake the SMMU next */
+            IoMarkIrpPending(irp);
+            FltCtx(dev)->Irp = irp;
+            IoQueueWorkItem(FltCtx(dev)->Work, FltResumeWork, DelayedWorkQueue, dev);
+            return STATUS_PENDING;
+        }
+    }
+    IoSkipCurrentIrpStackLocation(irp);
+    return WdfDeviceWdmDispatchPreprocessedIrp(dev, irp);
+}
+
+static EVT_WDF_OBJECT_CONTEXT_CLEANUP FltCleanup;
+static VOID FltCleanup(WDFOBJECT o) { if (FltCtx(o)->Work) { IoFreeWorkItem(FltCtx(o)->Work); FltCtx(o)->Work = NULL; } }
+
+static NTSTATUS FltAdd(PWDFDEVICE_INIT init)
+{
+    WDF_OBJECT_ATTRIBUTES at; WDFDEVICE dev; UCHAR minor = IRP_MN_SET_POWER; NTSTATUS st;
+    WdfFdoInitSetFilter(init);
+    st = WdfDeviceInitAssignWdmIrpPreprocessCallback(init, FltPower, IRP_MJ_POWER, &minor, 1);
+    if (!NT_SUCCESS(st)) return st;
+    WDF_OBJECT_ATTRIBUTES_INIT_CONTEXT_TYPE(&at, FLT_CTX); at.EvtCleanupCallback = FltCleanup;
+    st = WdfDeviceCreate(&init, &at, &dev);
+    if (!NT_SUCCESS(st)) return st;
+    FltCtx(dev)->Work = IoAllocateWorkItem(WdfDeviceWdmGetDeviceObject(dev));
+    return FltCtx(dev)->Work ? STATUS_SUCCESS : STATUS_INSUFFICIENT_RESOURCES;
+}
+
 EVT_WDF_DEVICE_PREPARE_HARDWARE F3PciePrepare;
 NTSTATUS F3PciePrepare(WDFDEVICE dev, WDFCMRESLIST raw, WDFCMRESLIST xlat)
 {
@@ -571,8 +677,12 @@ NTSTATUS F3PciePrepare(WDFDEVICE dev, WDFCMRESLIST raw, WDFCMRESLIST xlat)
 EVT_WDF_DRIVER_DEVICE_ADD F3PcieAdd;
 NTSTATUS F3PcieAdd(WDFDRIVER drv, PWDFDEVICE_INIT init)
 {
-    WDF_PNPPOWER_EVENT_CALLBACKS pnp; WDFDEVICE dev;
+    WDF_PNPPOWER_EVENT_CALLBACKS pnp; WDFDEVICE dev; static WCHAR id[256]; ULONG len = 0;
     UNREFERENCED_PARAMETER(drv);
+    if (NT_SUCCESS(WdfFdoInitQueryProperty(init, DevicePropertyHardwareID, sizeof(id) - 2 * sizeof(WCHAR), id, &len))) {
+        PCWSTR p;                                            /* a list of strings: "ACPI\VEN_PNP&DEV_0A08", "ACPI\PNP0A08", ... */
+        for (p = id; *p; p += wcslen(p) + 1) if (wcsstr(p, L"PNP0A08")) return FltAdd(init);
+    }
     WDF_PNPPOWER_EVENT_CALLBACKS_INIT(&pnp);
     pnp.EvtDevicePrepareHardware = F3PciePrepare;
     WdfDeviceInitSetPnpPowerEventCallbacks(init, &pnp);

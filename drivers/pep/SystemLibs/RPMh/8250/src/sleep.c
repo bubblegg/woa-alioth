@@ -435,3 +435,12 @@ int rpmh_sleep_restore(rpmh_sleep_t* owner)
     owner->bound = owner->modified = 0u;
     return result(owner, RPMH_SLEEP_OK);
 }
+
+void rpmh_sleep_power_lost(rpmh_sleep_t* owner)
+{
+    if (!owner)
+        return;
+    owner->bound = owner->frozen = owner->modified = 0u;
+    owner->staged_revision = 0u;
+    memset(owner->touched, 0, sizeof(owner->touched));
+}

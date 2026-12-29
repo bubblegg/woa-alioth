@@ -73,6 +73,9 @@ int fs_gdsc_init_window_with_rails(fs_gdsc_driver_t* driver, const gcc_io_t* io,
                                    const fs_gdsc_rail_provider_t* rails);
 int fs_gdsc_provider(fs_gdsc_driver_t* driver, fs_factory_provider_t* provider);
 int fs_gdsc_read(fs_gdsc_driver_t* driver, uint32_t family, uint32_t* action);
+/* The registers were reset (hibernation): bring the hardware back to the recorded state, before any other access.
+ * 1 = nothing to do or restored, 0 = the hardware did not follow. */
+int fs_gdsc_power_lost(fs_gdsc_driver_t* driver);
 void fs_gdsc_set_keep_on(fs_gdsc_driver_t* driver, uint8_t keep_on);
 #ifdef __cplusplus
 }

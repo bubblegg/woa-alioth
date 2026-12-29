@@ -78,5 +78,7 @@ int rpmh_sleep_bind(rpmh_sleep_t*);
 int rpmh_sleep_enter(rpmh_sleep_t*);
 int rpmh_sleep_exit(rpmh_sleep_t*);
 int rpmh_sleep_restore(rpmh_sleep_t*);
+/* The controller lost its registers (hibernation): the banks are unbound, the recorded ACTIVE votes stay. */
+void rpmh_sleep_power_lost(rpmh_sleep_t*);
 
 #endif

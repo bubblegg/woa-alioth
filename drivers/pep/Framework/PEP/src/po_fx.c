@@ -352,6 +352,9 @@ NTSTATUS po_fx_init(_In_ WDFDEVICE dev)
     p_dev_ctx_t ctx = get_dev_ctx(dev);
     if (!ctx || ctx->is_control_dev)
         return STATUS_SUCCESS;
+    /* KMDF refuses these settings (and with them the start) unless the driver is the power policy owner */
+    if (g.stay_in_d0)
+        return STATUS_SUCCESS;
 
     LONG was = InterlockedCompareExchange(&ctx->po_fx_settings_state, 1, 0);
     if (was == 2)

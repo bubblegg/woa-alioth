@@ -37,6 +37,7 @@ VOID mmio_unmap(_Inout_ mmio_t* mmio);
 
 NTSTATUS mmio_d0_map_peripherals(_Inout_ mmio_t* mmio);
 VOID mmio_d0_unmap_peripherals(_Inout_ mmio_t* mmio);
+int mmio_power_lost(const mmio_t* mmio);
 
 /* bounds-checked 32-bit accessors (offset relative to the window). */
 int mmio_read32(const mmio_window_t* w, ULONG offset, ULONG* value);

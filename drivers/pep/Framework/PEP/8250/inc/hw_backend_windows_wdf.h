@@ -20,6 +20,12 @@ NTSTATUS hw_backend_win_sleep_bind(WDFDEVICE dev);
 /* Called with LPI producer admission and backend rundown closed; no waits or allocations. */
 BOOLEAN hw_backend_win_sleep_enter(VOID);
 BOOLEAN hw_backend_win_sleep_exit(VOID);
+/* The SoC was powered off and started again under the restored kernel (resume from hibernation). Any IRQL. The next owner
+ * operation puts the hardware back to the recorded votes before anything else. */
+VOID hw_backend_win_power_lost(VOID);
+VOID hw_backend_win_power_settle(VOID);
+/* once, at the end of a successful DriverEntry */
+VOID hw_backend_win_power_loss_init(VOID);
 /* call only after verified WDF ISR, completion-work ownership and RSC ledger ownership.
  * Promotes the existing production scheduler in place, retaining
  * BUSARB/PMIC/READBACK/PROBE clients. */

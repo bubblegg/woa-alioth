@@ -13,7 +13,7 @@ Class       = System
 ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider    = %Mfg%
 CatalogFile = f3pcie.cat
-DriverVer   = 12/07/2026,1.0.0.26
+DriverVer   = 12/29/2026,1.0.0.27
 PnpLockdown = 1
 
 [DestinationDirs]

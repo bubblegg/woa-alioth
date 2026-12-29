@@ -261,8 +261,14 @@ NTSTATUS evt_dev_add(_In_ WDFDRIVER driver, _Inout_ PWDFDEVICE_INIT dev_init)
     ppc.EvtDeviceArmWakeFromSx = evt_dev_arm_wake_from_sx;
     ppc.EvtDeviceDisarmWakeFromSx = evt_dev_disarm_wake_from_sx;
     ppc.EvtDeviceWakeFromSxTriggered = evt_dev_wake_from_sx_triggered;
-    WdfDeviceInitSetPowerPolicyEventCallbacks(dev_init, &ppc);
-    WdfDeviceInitSetPowerPolicyOwnership(dev_init, TRUE);
+#if defined(PEP_TARGET_8250)
+    /* r102: other devices need the PEP until the last moment before and from the first moment after a system sleep, so it does
+     * not take part in it: without power policy ownership nobody requests a D-state for it. Off: Parameters\StayInD0 = 0. */
+    g.stay_in_d0 = registry_query_u_long(L"StayInD0", 1u) != 0u;
+#endif
+    if (!g.stay_in_d0)
+        WdfDeviceInitSetPowerPolicyEventCallbacks(dev_init, &ppc);
+    WdfDeviceInitSetPowerPolicyOwnership(dev_init, g.stay_in_d0 ? FALSE : TRUE);
 
     WdfDeviceInitSetPowerNotPageable(dev_init);
 
@@ -287,9 +293,11 @@ NTSTATUS evt_dev_add(_In_ WDFDRIVER driver, _Inout_ PWDFDEVICE_INIT dev_init)
 
     WDF_DEVICE_POWER_POLICY_IDLE_SETTINGS_INIT(&idle, IdleCannotWakeFromS0);
     idle.IdleTimeoutType = SystemManagedIdleTimeoutWithHint;
-    (VOID) WdfDeviceAssignS0IdleSettings(dev, &idle);
+    if (!g.stay_in_d0)
+        (VOID) WdfDeviceAssignS0IdleSettings(dev, &idle);
     WDF_DEVICE_POWER_POLICY_WAKE_SETTINGS_INIT(&wake);
-    (VOID) WdfDeviceAssignSxWakeSettings(dev, &wake);
+    if (!g.stay_in_d0)
+        (VOID) WdfDeviceAssignSxWakeSettings(dev, &wake);
 
     p_dev_ctx_t ctx = get_dev_ctx(dev);
     RtlZeroMemory(ctx, sizeof(*ctx));
@@ -737,7 +745,7 @@ NTSTATUS evt_dev_self_managed_io_init(_In_ WDFDEVICE dev)
 
     {
         p_dev_ctx_t ctx = get_dev_ctx(dev);
-        if (ctx && ctx->is_first_boot && !ctx->is_control_dev &&
+        if (ctx && ctx->is_first_boot && !ctx->is_control_dev && !g.stay_in_d0 &&
             !ctx->first_boot_idle_reference_held) {
             NTSTATUS idle_status = WdfDeviceStopIdle(dev, FALSE);
             TraceEvents(TRACE_LEVEL_INFORMATION, TRACE_DEVICE,

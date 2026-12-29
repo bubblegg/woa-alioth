@@ -7,5 +7,7 @@ NTSTATUS qmp_win_init(WDFDEVICE dev);
 NTSTATUS qmp_win_prepare(WDFDEVICE dev, WDFCMRESLIST raw, WDFCMRESLIST translated);
 void qmp_win_start(WDFDEVICE dev);
 void qmp_win_stop(WDFDEVICE dev);
+/* after a power loss: new link, and the load_state votes are sent again */
+void qmp_win_power_lost(WDFDEVICE dev);
 void qmp_win_release(WDFDEVICE dev);
 void qmp_win_cleanup(WDFDEVICE dev);

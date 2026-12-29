@@ -152,7 +152,7 @@ static int32_t send_qmp(void* context, const char* message, uint32_t length)
         return (int32_t)STATUS_INVALID_DEVICE_STATE;
 
     /* acquire the power reference before the transport lock. */
-    status = WdfDeviceStopIdle(ctx->dev, TRUE);
+    status = g.stay_in_d0 ? STATUS_SUCCESS : WdfDeviceStopIdle(ctx->dev, TRUE);
     if (!NT_SUCCESS(status))
         return (int32_t)status;
 
@@ -169,7 +169,8 @@ static int32_t send_qmp(void* context, const char* message, uint32_t length)
                     "qmp: transfer complete epoch=%llu bytes=%u", ctx->epoch, length);
     }
     unlock_qmp(ctx);
-    WdfDeviceResumeIdle(ctx->dev);
+    if (!g.stay_in_d0)
+        WdfDeviceResumeIdle(ctx->dev);
     return (int32_t)status;
 }
 
@@ -507,6 +508,25 @@ void qmp_win_stop(WDFDEVICE dev)
     }
     close_ipcc(ctx);
     unlock_qmp(ctx);
+}
+
+/* Resume from hibernation: the AOP made a cold start and knows no connection. Never close the old one (qmp_close writes "link
+ * down" and rings: the AOP then stops, and with it the whole SoC), only forget it. The next message opens a new one. */
+void qmp_win_power_lost(WDFDEVICE dev)
+{
+    static const qmp_io_t io = {read_qmp, write_qmp, kick_qmp, time_qmp, delay_qmp};
+    qmp_win_t* ctx = get_qmp(dev);
+
+    if (!ctx)
+        return;
+    lock_qmp(ctx);
+    if (ctx->available && ctx->mapping) {
+        qmp_init(&ctx->transport, &io, ctx, ctx->size);
+        ++ctx->epoch;
+    }
+    unlock_qmp(ctx);
+    InterlockedExchange(&g_load_state_done, 0);
+    load_state_start(ctx);
 }
 
 void qmp_win_release(WDFDEVICE dev)

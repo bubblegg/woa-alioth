@@ -851,6 +851,9 @@ static __forceinline VOID pep_handle_dev_power_system_transition(_Inout_ pep_dev
         return;
 
     if (p->power_state == PowerDeviceD0 && !p->complete) {
+#if defined(PEP_TARGET_8250)
+        hw_backend_win_power_settle();
+#endif
         if (InterlockedCompareExchange(&g_hibernate_in_progress, 0, 0) != 0)
             pep_on_hibernate_resume();
         return;

@@ -120,6 +120,9 @@ NTSTATUS DriverEntry(_In_ PDRIVER_OBJECT driver_object, _In_ PUNICODE_STRING reg
     (VOID) rsc_sw_init(g.driver);
 
     IoRegisterDriverReinitialization(driver_object, reinitialize, NULL);
+#if defined(PEP_TARGET_8250)
+    hw_backend_win_power_loss_init();
+#endif
 
     (VOID) etw_reg();
 

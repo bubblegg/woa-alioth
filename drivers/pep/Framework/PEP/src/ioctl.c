@@ -4333,12 +4333,13 @@ VOID evt_io_dev_control(WDFQUEUE queue, WDFREQUEST req_arg, size_t output_buf_le
         }
 
         case IOCTL_PEP_ARM_WAKE:
-            status = WdfDeviceStopIdle(device, TRUE);
+            status = g.stay_in_d0 ? STATUS_SUCCESS : WdfDeviceStopIdle(device, TRUE);
             info = 0;
             break;
 
         case IOCTL_PEP_DISARM_WAKE:
-            WdfDeviceResumeIdle(device);
+            if (!g.stay_in_d0)
+                WdfDeviceResumeIdle(device);
             status = STATUS_SUCCESS;
             info = 0;
             break;

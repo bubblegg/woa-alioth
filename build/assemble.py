@@ -22,7 +22,7 @@ R = T.REPO
 # our packages: folder in drivers\ -> {file in the package: compiled driver}
 OWN = {'cs35l41amp': {}, 'f3batt': {}, 'f3bt': {}, 'f3ipcc': {}, 'f3sector': {}, 'f3uart': {}, 'f3ptcc': {}, 'f3tsens': {}, 'f3typec': {}, 'f3vts': {}, 'f3wdt': {}, 'ft3658spi': {}, 'spi5stub': {},
        'f3pcie': {'f3pcie.sys': 'f3pcie.sys', 'f3pcieb.sys': 'f3pcie.sys'}, 'f3smmustub': {'f3stub.sys': 'spi5stub.sys'}, 'pep': {'qcpep.sys': 'qcpep.sys'},
-       'f3btnkbd': None, 'f3nodrv': None, 'f3thermal': None, 'f3ursext': None}
+       'f3btnkbd': None, 'f3nodrv': None, 'f3pciflt': None, 'f3thermal': None, 'f3ursext': None}
 # added on the phone once our certificate is trusted (setup\machine_setup.ps1): drivers that compete with one of Windows' own, and f3sector, which belongs to no device
 PHONE = ('f3typec', 'f3ursext', 'f3btnkbd', 'gpu', 'f3sector')
 AMP = {'spk-prot.wmfw': 'cs35l41_spk_prot.wmfw', 'amp0.bin': 'cs35l41_top.bin', 'amp1.bin': 'cs35l41_bottom.bin'}   # names cs35l41amp.sys looks for: stock files

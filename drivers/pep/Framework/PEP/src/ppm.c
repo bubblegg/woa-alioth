@@ -4,6 +4,11 @@
 #include "soc_transport.h"
 #include "lpi.h"
 
+#if defined(PEP_TARGET_8250)
+#include "hw_backend_windows_wdf.h"
+static volatile LONG entered_state;
+#endif
+
 static ULONG frequency_mhz(ULONG frequency)
 {
     return (ULONG)(((ULONGLONG)frequency + 500000u) / 1000000u);
@@ -17,10 +22,18 @@ BOOLEAN ppm_notify(PVOID handle, ULONG notify, PVOID data)
     ULONG cpu = cpu_device_index(handle);
     ULONG count;
     if (notify == PEP_NOTIFY_PPM_ENTER_SYSTEM_STATE) {
+#if defined(PEP_TARGET_8250)
+        InterlockedExchange(&entered_state, data ? (LONG)((PPEP_PPM_ENTER_SYSTEM_STATE)data)->TargetState : 0);
+#endif
         molokai_transport_suspend(TRUE);
         return TRUE;
     }
     if (notify == PEP_NOTIFY_PPM_RESUME_FROM_SYSTEM_STATE) {
+#if defined(PEP_TARGET_8250)
+        /* resumed from the hibernation file: the SoC went through a cold start in between */
+        if (InterlockedExchange(&entered_state, 0) >= (LONG)PowerSystemHibernate)
+            hw_backend_win_power_lost();
+#endif
         molokai_transport_suspend(FALSE);
         return TRUE;
     }

@@ -6,6 +6,9 @@
 NTSTATUS cpu_bus_prepare(WDFDEVICE dev);
 VOID cpu_bus_start(WDFDEVICE dev);
 VOID cpu_bus_stop(WDFDEVICE dev);
+VOID cpu_bus_power_lost(VOID);
 VOID cpu_bus_release(WDFDEVICE dev);
+/* TRUE: no new votes (the system is about to sleep), callable at <= DISPATCH_LEVEL */
+VOID cpu_bus_pause(BOOLEAN pause);
 /* a CPU domain (0 silver, 1 gold, 2 prime) now runs at frequency_hz; callable at <= DISPATCH_LEVEL */
 VOID cpu_bus_note(ULONG domain, ULONG frequency_hz);
