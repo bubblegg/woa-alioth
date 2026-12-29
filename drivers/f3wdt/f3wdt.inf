@@ -9,7 +9,7 @@ Class       = System
 ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider    = %Mfg%
 CatalogFile = f3wdt.cat
-DriverVer   = 12/29/2026,1.0.0.8
+DriverVer   = 12/29/2026,1.0.0.10
 PnpLockdown = 1
 
 [DestinationDirs]
@@ -66,3 +66,7 @@ Mfg     = "f3proj"
 Disk    = "f3wdt install disk"
 Desc    = "Poco F3 hardware watchdog"
 SvcDesc = "Poco F3 hardware watchdog driver"
+
+
+
+

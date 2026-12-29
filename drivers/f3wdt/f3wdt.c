@@ -21,10 +21,13 @@
  *   - D0Entry arms the PMIC watchdog (TimeoutSec) and a periodic DPC-level timer pets it every PetMs.
  *   - Supervised mode (IOCTL, off by default): pets also need a user-mode heartbeat within SuperviseMs.
  *   - IRP_MJ_SHUTDOWN: pets stop, so a shutdown/restart that hangs is reset after TimeoutSec.
- *   - Bug check: the watchdog is disabled at the start of dump collection, so dumps are never cut off.
+ *   - Bug check (v9): the watchdog is set to 127 s and petted with every piece of the dump that is written, so a dump is
+ *     not cut off, but a phone that hangs in it or after it still comes back. (v4-v8 switched it off.)
+ *   - Hibernation (v9): on the way down it stays armed with 127 s, for writing the image and powering off. Powering off
+ *     clears it; a kernel timer of the restored system finds that and arms it again, before the devices are resumed.
  *   - D0Exit for anything but system shutdown (disable, uninstall): the watchdog is disabled.
  * Registry (Services\f3wdt\Parameters, DWORD): Enable (1), TimeoutSec (30, 10..127), PetMs (2000),
- *   SuperviseMs (0 = off). Enable = 0 is the offline way out.
+ *   SuperviseMs (0 = off), HibStuckSec (60, 0 = off; bug check 0xF3000001 when hibernation hangs). Enable = 0 is the offline way out.
  * IOCTLs on \\.\F3Wdt (administrators only: INF Security "D:P(A;;GA;;;SY)(A;;GA;;;BA)"):
  *   0x8F3D2000 STATUS     out F3WDT_STATUS
  *   0x8F3D2004 RESET_NOW  in ULONG 'RST!' (0x21545352): PMIC watchdog reset within ~2 s
@@ -75,6 +78,9 @@ DEFINE_GUID(F3_GUID_CONSOLE_DISPLAY_STATE, 0x6fe69556, 0x704a, 0x47a0, 0x8f, 0x2
 #define MODE_RUNNING  1
 #define MODE_SHUTDOWN 2
 #define MODE_BUGCHECK 3
+#define MODE_HIBERNATE 4   /* v9: on the way down, armed, no pets */
+#define MODE_RESUME    5   /* v9: image restored, armed again, no pets until D0Entry */
+#define LONG_TIMEOUT  127  /* the most the PMIC can do */
 
 typedef struct _F3WDT_STATUS {
     ULONG     Version;
@@ -123,6 +129,15 @@ typedef struct _DEV_CTX {
     BOOLEAN  BugcheckRegistered;
     KBUGCHECK_REASON_CALLBACK_RECORD BcReason;
     KBUGCHECK_CALLBACK_RECORD        BcLegacy;
+    KBUGCHECK_REASON_CALLBACK_RECORD BcDumpIo;   /* v9 */
+    BOOLEAN  DumpIoRegistered;
+    BOOLEAN  BcArmed;
+    LONGLONG BcLastPet;
+    KTIMER   HibTimer;        /* v9: runs from the hibernation D0Exit to the next D0Entry */
+    KDPC     HibDpc;
+    ULONG    HibRearmed;
+    ULONG    HibStuckSec;     /* v10: Parameters\HibStuckSec */
+    ULONG    HibTicks;
 } DEV_CTX;
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(DEV_CTX, Ctx)
 
@@ -136,7 +151,9 @@ static EVT_WDF_IO_QUEUE_IO_DEVICE_CONTROL EvtIoctl;
 static EVT_WDF_TIMER EvtTimer;
 static EVT_WDFDEVICE_WDM_IRP_PREPROCESS EvtShutdownIrp;
 static KBUGCHECK_REASON_CALLBACK_ROUTINE BcReasonCb;
+static KBUGCHECK_REASON_CALLBACK_ROUTINE BcDumpIoCb;
 static KBUGCHECK_CALLBACK_ROUTINE BcLegacyCb;
+static KDEFERRED_ROUTINE HibDpcRoutine;
 
 static LONGLONG NowMs(void) { return (LONGLONG)(KeQueryInterruptTime() / 10000); }
 static void W32(volatile UCHAR *b, ULONG off, ULONG v) { WRITE_REGISTER_ULONG((volatile ULONG *)(b + off), v); }
@@ -233,11 +250,64 @@ static BOOLEAN WdtArm(DEV_CTX *dx, ULONG sec)
     return PonRegs(dx, &v) && v == ((ULONG)sec | (1u << 8) | ((ULONG)RESET_DVDD_HARD << 16) | ((ULONG)S2_EN << 24));
 }
 
+/* the same without qcspmi (it may be powered down or its lock held by a frozen CPU); caller: SpmiLock or bug check */
+static BOOLEAN WdtArmRaw(DEV_CTX *dx, ULONG sec)
+{
+    return dx->Rw && PonWriteRaw(dx, PON_S2_CTL2, 0) && PonWriteRaw(dx, PON_S2_CTL, RESET_DVDD_HARD) &&
+           PonWriteRaw(dx, PON_S1_TIMER, (UCHAR)sec) && PonWriteRaw(dx, PON_S2_TIMER, 1) &&
+           PonWriteRaw(dx, PON_PET, 1) && PonWriteRaw(dx, PON_S2_CTL2, S2_EN);
+}
+
+/* ---------------------------------------------------------------- hibernation */
+static VOID HibDpcRoutine(PKDPC Dpc, PVOID Context, PVOID A1, PVOID A2)
+{
+    DEV_CTX *dx = (DEV_CTX *)Context;
+    ULONG v = 0;
+    UNREFERENCED_PARAMETER(Dpc); UNREFERENCED_PARAMETER(A1); UNREFERENCED_PARAMETER(A2);
+    if (dx->Mode != MODE_HIBERNATE && dx->Mode != MODE_RESUME) return;
+    /* v10: a device that never finishes its power change would hold the hibernation for ever (or until the reset, which says
+     * nothing): crash instead, the dump shows who it waits for. Seconds with DPCs running, 0 = off. */
+    if (dx->HibStuckSec && ++dx->HibTicks >= dx->HibStuckSec)
+        KeBugCheckEx(0xF3000001, dx->Mode, dx->HibTicks, 0, 0);
+    if (dx->Mode == MODE_RESUME) return;
+    KeAcquireSpinLockAtDpcLevel(&dx->SpmiLock);
+    /* enable bit gone = the PMIC was powered off since D0Exit: this is the restored system */
+    if (PonReadRaw(dx, PON_S1_TIMER, 4, &v) && !((v >> 24) & S2_EN) && WdtArmRaw(dx, LONG_TIMEOUT)) {
+        dx->HibRearmed++;
+        dx->HibTicks = 0;
+        dx->Mode = MODE_RESUME;
+    }
+    KeReleaseSpinLockFromDpcLevel(&dx->SpmiLock);
+}
+
 /* ---------------------------------------------------------------- bug check: never cut a dump off */
 static void BugcheckDisable(DEV_CTX *dx)
 {
-    if (dx->Rw) PonWriteRaw(dx, PON_S2_CTL2, 0);   /* no lock: other CPUs are frozen */
+    LONGLONG now;
+    if (!dx->Rw) return;
+    if (dx->Mode == MODE_OFF) return;              /* switched off by the user: it stays off */
+    if (!dx->DumpIoRegistered) {                   /* nobody would pet it: off, as before v9 */
+        PonWriteRaw(dx, PON_S2_CTL2, 0);           /* no lock: other CPUs are frozen */
+        dx->Mode = MODE_BUGCHECK;
+        return;
+    }
+    now = KeQueryPerformanceCounter(NULL).QuadPart;
+    if (!dx->BcArmed) {
+        dx->BcArmed = TRUE;
+        (void)WdtArmRaw(dx, LONG_TIMEOUT);
+    } else if (now - dx->BcLastPet < 19200000) {   /* 1 s of the 19.2 MHz counter */
+        return;
+    } else
+        PonWriteRaw(dx, PON_PET, 1);
+    dx->BcLastPet = now;
     dx->Mode = MODE_BUGCHECK;
+}
+
+static VOID BcDumpIoCb(KBUGCHECK_CALLBACK_REASON Reason, struct _KBUGCHECK_REASON_CALLBACK_RECORD *Record,
+                       PVOID Data, ULONG Length)
+{
+    UNREFERENCED_PARAMETER(Reason); UNREFERENCED_PARAMETER(Data); UNREFERENCED_PARAMETER(Length);
+    BugcheckDisable(CONTAINING_RECORD(Record, DEV_CTX, BcDumpIo));
 }
 
 static VOID BcReasonCb(KBUGCHECK_CALLBACK_REASON Reason, struct _KBUGCHECK_REASON_CALLBACK_RECORD *Record,
@@ -357,6 +427,8 @@ static NTSTATUS EvtPrepare(WDFDEVICE Device, WDFCMRESLIST Raw, WDFCMRESLIST Xlat
         KeDeregisterBugCheckReasonCallback(&dx->BcReason);
         return STATUS_UNSUCCESSFUL;            /* never arm without the dump protection */
     }
+    KeInitializeCallbackRecord(&dx->BcDumpIo);
+    dx->DumpIoRegistered = KeRegisterBugCheckReasonCallback(&dx->BcDumpIo, BcDumpIoCb, KbCallbackDumpIo, (PUCHAR)"f3wdt");
     if (NT_SUCCESS(IoRegisterShutdownNotification(WdfDeviceWdmGetDeviceObject(Device))))
         dx->ShutdownRegistered = TRUE;
     return STATUS_SUCCESS;
@@ -366,8 +438,11 @@ static NTSTATUS EvtRelease(WDFDEVICE Device, WDFCMRESLIST Xlat)
 {
     DEV_CTX *dx = Ctx(Device);
     UNREFERENCED_PARAMETER(Xlat);
+    KeCancelTimer(&dx->HibTimer);
+    KeFlushQueuedDpcs();
     WdtDisable(dx);
     dx->Mode = MODE_OFF;
+    if (dx->DumpIoRegistered) { KeDeregisterBugCheckReasonCallback(&dx->BcDumpIo); dx->DumpIoRegistered = FALSE; }
     if (dx->ShutdownRegistered) { IoUnregisterShutdownNotification(WdfDeviceWdmGetDeviceObject(Device)); dx->ShutdownRegistered = FALSE; }
     if (dx->BugcheckRegistered) {
         KeDeregisterBugCheckCallback(&dx->BcLegacy);
@@ -386,6 +461,8 @@ static NTSTATUS EvtD0Entry(WDFDEVICE Device, WDF_POWER_DEVICE_STATE Prev)
 {
     DEV_CTX *dx = Ctx(Device);
     UNREFERENCED_PARAMETER(Prev);
+    KeCancelTimer(&dx->HibTimer);
+    KeFlushQueuedDpcs();
     if (!dx->Enabled) {
         WdtDisable(dx);
         return STATUS_SUCCESS;
@@ -410,6 +487,14 @@ static NTSTATUS EvtD0Exit(WDFDEVICE Device, WDF_POWER_DEVICE_STATE Target)
         (a == PowerActionShutdown || a == PowerActionShutdownReset || a == PowerActionShutdownOff)) {
         if (dx->Mode == MODE_RUNNING) { WdtPet(dx); dx->Mode = MODE_SHUTDOWN; }
         return STATUS_SUCCESS;              /* stays armed: a hang in the rest of the shutdown is reset */
+    }
+    if (dx->Enabled && a == PowerActionHibernate && (dx->Mode == MODE_RUNNING || dx->Mode == MODE_SHUTDOWN) &&
+        WdtArm(dx, LONG_TIMEOUT)) {
+        LARGE_INTEGER due; due.QuadPart = -10000000LL;
+        dx->HibTicks = 0;
+        dx->Mode = MODE_HIBERNATE;
+        KeSetTimerEx(&dx->HibTimer, due, 1000, &dx->HibDpc);
+        return STATUS_SUCCESS;
     }
     WdtDisable(dx);
     dx->Mode = MODE_OFF;
@@ -439,7 +524,7 @@ static VOID EvtIoctl(WDFQUEUE Queue, WDFREQUEST Request, size_t OutLen, size_t I
         st = WdfRequestRetrieveOutputBuffer(Request, F3WDT_STATUS_V4_SIZE, (PVOID *)&s, &olen);
         if (!NT_SUCCESS(st)) break;
         RtlZeroMemory(s, olen < sizeof(*s) ? olen : sizeof(*s));
-        s->Version = 8; s->Mode = (ULONG)dx->Mode; s->Enabled = dx->Enabled; s->TimeoutSec = dx->TimeoutSec;
+        s->Version = 10 | (dx->HibRearmed << 16); s->Mode = (ULONG)dx->Mode; s->Enabled = dx->Enabled; s->TimeoutSec = dx->TimeoutSec;
         s->PetMs = dx->PetMs; s->SuperviseMs = (ULONG)dx->SuperviseMs; s->Pets = (ULONG)dx->Pets;
         s->SkippedPets = (ULONG)dx->Skipped; s->Apid = dx->Apid;
         if (dx->Obs && PonRegs(dx, &v)) s->PonRegs = v;
@@ -585,6 +670,8 @@ static NTSTATUS EvtAdd(WDFDRIVER Driver, PWDFDEVICE_INIT Init)
     CHK(3);
     dx = Ctx(dev);
     KeInitializeSpinLock(&dx->SpmiLock);
+    KeInitializeTimerEx(&dx->HibTimer, NotificationTimer);
+    KeInitializeDpc(&dx->HibDpc, HibDpcRoutine, dx);
     st = F3SpmiInit(&dx->Spmi, dev);
     CHK(7);
     dx->LastBeat = NowMs();
@@ -597,6 +684,7 @@ static NTSTATUS EvtAdd(WDFDRIVER Driver, PWDFDEVICE_INIT Init)
         dx->TimeoutSec = RegDword(key, L"TimeoutSec", 30);
         dx->PetMs = RegDword(key, L"PetMs", 2000);
         dx->SuperviseMs = (LONG)RegDword(key, L"SuperviseMs", 0);
+        dx->HibStuckSec = RegDword(key, L"HibStuckSec", 60);
         WdfRegistryClose(key);
     } else {
         dx->Enabled = 1; dx->TimeoutSec = 30; dx->PetMs = 2000; dx->SuperviseMs = 0;

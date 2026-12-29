@@ -21,6 +21,7 @@
 DRIVER_INITIALIZE DriverEntry;
 EVT_WDF_DRIVER_DEVICE_ADD evt_device_add;
 EVT_WDF_DEVICE_SELF_MANAGED_IO_INIT evt_smio_init;
+EVT_WDF_DEVICE_SELF_MANAGED_IO_RESTART evt_smio_restart;
 EVT_WDF_DEVICE_SELF_MANAGED_IO_CLEANUP evt_smio_cleanup;
 
 typedef struct dev_ctx {
@@ -150,6 +151,16 @@ NTSTATUS evt_smio_init(WDFDEVICE dev)
     return STATUS_SUCCESS;
 }
 
+/* v2: back in D0 after a system sleep (S4). A driver with its own PoFx registration has to say so: Windows holds the
+ * system power-up request of this device, and of everything that depends on it (UCP0, URS0), until it hears it; 0x9F after 2 min. */
+NTSTATUS evt_smio_restart(WDFDEVICE dev)
+{
+    dev_ctx_t* x = get_ctx(dev);
+    if (x->po && x->started)
+        PoFxReportDevicePoweredOn(x->po);
+    return STATUS_SUCCESS;
+}
+
 VOID evt_smio_cleanup(WDFDEVICE dev)
 {
     dev_ctx_t* x = get_ctx(dev);
@@ -172,6 +183,7 @@ NTSTATUS evt_device_add(WDFDRIVER drv, PWDFDEVICE_INIT init)
     UNREFERENCED_PARAMETER(drv);
     WDF_PNPPOWER_EVENT_CALLBACKS_INIT(&pnp);
     pnp.EvtDeviceSelfManagedIoInit = evt_smio_init;
+    pnp.EvtDeviceSelfManagedIoRestart = evt_smio_restart;
     pnp.EvtDeviceSelfManagedIoCleanup = evt_smio_cleanup;
     WdfDeviceInitSetPnpPowerEventCallbacks(init, &pnp);
     WDF_OBJECT_ATTRIBUTES_INIT_CONTEXT_TYPE(&attr, dev_ctx_t);

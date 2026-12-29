@@ -1,7 +1,7 @@
 /*
  * cs35l41amp - Poco F3 (alioth) CS35L41 smart amp helper (KMDF).
  * Binds to ACPI\CS35L41 (\_SB.ADSP.ADCM.AUDD.SPK0 @0x41, SPK1 @0x40 on I2C4).
- *  - Releases the shared amp reset (TLMM gpio114, not in ACPI) by direct TLMM MMIO, once per boot.
+ *  - Releases the shared amp reset (TLMM gpio114, not in ACPI) by direct TLMM MMIO, once per cold start.
  *  - Applies an optional register sequence from the device HW key value "InitSeq" (REG_BINARY, pairs of
  *    {u32 reg, u32 val}; reg 0xFFFFFFFF = delay val microseconds) on every D0 entry.
  *  - Exposes \\.\F3Amp<UID> with IOCTLs for 32-bit register read/write, sequences and reset control.
@@ -617,6 +617,12 @@ NTSTATUS AmpD0Exit(WDFDEVICE dev, WDF_POWER_DEVICE_STATE target)
 {
     DEV_CTX *c = GetCtx(dev);
     UNREFERENCED_PARAMETER(target);
+    /* v7: hibernation ends with a cold start, gpio114 holds both amps in reset again. The next D0 entries pulse it once more
+     * (in a system transition both amps go down before either comes back; not for one amp alone, the line is shared). */
+    if (WdfDeviceGetSystemPowerAction(dev) == PowerActionHibernate) {
+        KeClearEvent(&g_ResetEvt);
+        InterlockedExchange(&g_ResetDone, 0);
+    }
     c->Down = TRUE;                                  /* the callbacks no longer re-arm the timers */
     if (c->Retry) WdfTimerStop(c->Retry, TRUE);
     if (c->Halo) WdfTimerStop(c->Halo, TRUE);

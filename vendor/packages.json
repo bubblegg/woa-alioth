@@ -220,7 +220,7 @@
   "qcglink8250.inf": {
    "pack": "Drivers/SOC/Buses/GLINK/qcglink8250.inf",
    "patch": "glink__qcglink8250.inf.f3d",
-   "sha256": "9b1c37d49a323847c0eb3ef9e471477df59c2cdcd6357f26500f63037049b99b"
+   "sha256": "682fb69ff7b7612250b5288259b566f62f5e71be817ffc619bd15ee988e76fd7"
   },
   "qcglink8250.sys": {
    "pack": "Drivers/SOC/Buses/GLINK/qcglink8250.sys",
@@ -1010,11 +1010,12 @@
   "QcTrEE8250.inf": {
    "pack": "Drivers/SOC/TrEE/QcTrEE8250.inf",
    "patch": "tree__QcTrEE8250.inf.f3d",
-   "sha256": "6933e2a3ef2a6f4893b5853012c27a7e8c0a0b47d62b38f92bca411677f3557b"
+   "sha256": "1ecdafdedac739bd4b867569b8d43246aea902d3fe7719fc00f3c3b6a84e4ec9"
   },
   "QcTrEE8250.sys": {
    "pack": "Drivers/SOC/TrEE/QcTrEE8250.sys",
-   "sha256": "e069be7deb5d0b978638e04d462ffd5ec6f93ed29a477e4cb75e78c24d293cc4"
+   "patch": "tree__QcTrEE8250.sys.f3d",
+   "sha256": "577880f5620ce20393c46f5825403949c61a26c843b131877559766809611dbf"
   },
   "fingerpr.mbn": {
    "pack": "Drivers/SOC/TrEE/fingerpr.mbn",

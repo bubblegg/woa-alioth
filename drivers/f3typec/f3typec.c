@@ -182,6 +182,7 @@ typedef struct dev_ctx {
     ULONG pd_log[PD_LOG_N * 3];
     volatile UCHAR* gcc_usb; /* GCC page with the USB30_PRIM GDSC and master clock */
     ULONG icl_opt0;          /* USBIN_ICL_OPTIONS as UEFI left it, HC bit cleared */
+    volatile LONG asleep, resumed;  /* v15: system sleep */
     volatile UCHAR* qs_page; /* QSCRATCH, mapped page-aligned */
     volatile UCHAR* qs;
     PKTHREAD thread;
@@ -1023,6 +1024,55 @@ static void pd_stop(dev_ctx_t* x)
     pd_set_state(x, pd_off, 0);
 }
 
+/* PM8150B settings that a power cycle loses: PD PHY, Type-C mode, OTG source. At start and after hibernation (v15). */
+static void pmic_init(dev_ctx_t* x)
+{
+    ULONG v;
+    pd_phy_off(x); /* UEFI leaves the PHY enabled; PD starts per attach */
+    /* v5e: the PD PHY status latches. qcpmictcc used to configure them (rising edge) when it connected PTCC's
+     * interrupts; f3ptcc replaces it and connects none, so f3typec, the PHY's only user, sets them. Without EN the
+     * latched register stays 0 (every send times out); in level mode a set status re-latches forever. No CPU
+     * interrupt results: nothing connects the PD PHY's arbiter interrupt. */
+    if (x->pdphy.rw) {
+        (void)spmi_write(&x->pdphy, PDPHY_INT_SET_TYPE, 0x7F);
+        (void)spmi_write(&x->pdphy, PDPHY_INT_POL_HIGH, 0x7F);
+        (void)spmi_write(&x->pdphy, PDPHY_INT_POL_LOW, 0x00);
+        (void)spmi_write(&x->pdphy, PDPHY_INT_LATCHED_CLR, 0x7F);
+        (void)spmi_write(&x->pdphy, PDPHY_INT_EN_SET, 0x7F);
+    }
+    /* dual role (bits 2:0 = 0). v5b: Try.SNK (bit4, as Linux qcom_pmic_typec_port): against another dual-role port
+     * (a USB-C hub with a charger on it) we prefer to be the sink, so the hub powers us and PD can follow; pure sinks
+     * (OTG devices) and pure sources (PCs, chargers) are unaffected. Registry TrySnk = 0 turns it off. */
+    v = spmi_read(&x->typec, 0x44);
+    x->diag[diag_mode_cfg] = v;
+    if (v < 0x100) {
+        ULONG want = (v & ~0x1Fu) | (x->try_snk ? 0x10u : 0u);
+        if (want != v)
+            (void)spmi_write(&x->typec, 0x44, want);
+    }
+    v = spmi_read(&x->dcdc, 0x53);
+    x->diag[diag_otg_cfg] = v;
+    if (v < 0x100 && !(v & 2))
+        (void)spmi_write(&x->dcdc, 0x53, v | 2);
+}
+
+static void typec_detach(dev_ctx_t* x, ULONG state)
+{
+    pd_stop(x);
+    x->ucm_attached = FALSE;
+    if (state == 2) {
+        vbus_override(x, FALSE);
+        restore_input_limit(x);
+    } else if (state == 1) {
+        otg_vbus(x, FALSE);
+    }
+    {
+        NTSTATUS st = UcmConnectorTypeCDetach(x->connector);
+        x->diag[diag_last_detach_status] = (ULONG)st;
+    }
+    x->diag[diag_detaches]++;
+}
+
 static VOID poll_thread(PVOID ctx)
 {
     dev_ctx_t* x = (dev_ctx_t*)ctx;
@@ -1035,6 +1085,18 @@ static VOID poll_thread(PVOID ctx)
     waits[0] = &x->stop;
     waits[1] = &x->tick;
     for (;;) {
+        if (x->asleep)
+            goto wait;
+        if (InterlockedExchange(&x->resumed, 0)) {
+            /* v15: back from hibernation, the SoC and the PMIC made a cold start. The Type-C settings are the boot
+             * firmware's, and the USB controller has lost its VBUS-valid override. Set the PMIC up again and handle the
+             * partner like a fresh plug: UCM detach and attach, so URS and the function stack start from the beginning. */
+            if (state != 0)
+                typec_detach(x, state);
+            state = cand = stable = 0;
+            pmic_init(x);
+            next_typec = now_100ns() + 10000LL * 500;
+        }
         /* PD runs on every tick (2 ms while a PD partner is attached); the Type-C poll keeps its own period */
         pd_service(x);
         set_fast(x, x->pd_state != pd_off && x->pd_state != pd_idle);
@@ -1073,17 +1135,7 @@ static VOID poll_thread(PVOID ctx)
                 }
             }
             if (state != 0) {
-                pd_stop(x);
-                x->ucm_attached = FALSE;
-                if (state == 2) {
-                    vbus_override(x, FALSE);
-                    restore_input_limit(x);
-                } else if (state == 1) {
-                    otg_vbus(x, FALSE);
-                }
-                st = UcmConnectorTypeCDetach(x->connector);
-                x->diag[diag_last_detach_status] = (ULONG)st;
-                x->diag[diag_detaches]++;
+                typec_detach(x, state);
             }
             if (s != 0) {
                 UCM_CONNECTOR_TYPEC_ATTACH_PARAMS p;
@@ -1212,18 +1264,7 @@ NTSTATUS evt_prepare_hardware(WDFDEVICE dev, WDFCMRESLIST raw, WDFCMRESLIST xlat
     spmi_open(x, 0x213, &x->usbin);
     spmi_open(x, 0x217, &x->pdphy);
     x->diag[diag_apid_pdphy] = x->pdphy.apid | (x->pdphy.owner << 16);
-    pd_phy_off(x); /* UEFI leaves the PHY enabled; PD starts per attach */
-    /* v5e: the PD PHY status latches. qcpmictcc used to configure them (rising edge) when it connected PTCC's
-     * interrupts; f3ptcc replaces it and connects none, so f3typec, the PHY's only user, sets them. Without EN the
-     * latched register stays 0 (every send times out); in level mode a set status re-latches forever. No CPU
-     * interrupt results: nothing connects the PD PHY's arbiter interrupt. */
-    if (x->pdphy.rw) {
-        (void)spmi_write(&x->pdphy, PDPHY_INT_SET_TYPE, 0x7F);
-        (void)spmi_write(&x->pdphy, PDPHY_INT_POL_HIGH, 0x7F);
-        (void)spmi_write(&x->pdphy, PDPHY_INT_POL_LOW, 0x00);
-        (void)spmi_write(&x->pdphy, PDPHY_INT_LATCHED_CLR, 0x7F);
-        (void)spmi_write(&x->pdphy, PDPHY_INT_EN_SET, 0x7F);
-    }
+    pmic_init(x);
     x->pd_state = pd_off;
     x->pd_t0 = now_100ns(); /* log times are ms since driver start */
     otg_vbus(x, FALSE); /* nothing attached yet as far as this driver knows; the poll turns it on for a sink */
@@ -1237,20 +1278,6 @@ NTSTATUS evt_prepare_hardware(WDFDEVICE dev, WDFCMRESLIST raw, WDFCMRESLIST xlat
         save_diag(x);
         return STATUS_DEVICE_CONFIGURATION_ERROR;
     }
-    /* dual role (bits 2:0 = 0). v5b: Try.SNK (bit4, as Linux qcom_pmic_typec_port): against another dual-role port
-     * (a USB-C hub with a charger on it) we prefer to be the sink, so the hub powers us and PD can follow; pure sinks
-     * (OTG devices) and pure sources (PCs, chargers) are unaffected. Registry TrySnk = 0 turns it off. */
-    v = spmi_read(&x->typec, 0x44);
-    x->diag[diag_mode_cfg] = v;
-    if (v < 0x100) {
-        ULONG want = (v & ~0x1Fu) | (x->try_snk ? 0x10u : 0u);
-        if (want != v)
-            (void)spmi_write(&x->typec, 0x44, want);
-    }
-    v = spmi_read(&x->dcdc, 0x53);
-    x->diag[diag_otg_cfg] = v;
-    if (v < 0x100 && !(v & 2))
-        (void)spmi_write(&x->dcdc, 0x53, v | 2);
     x->diag[diag_state] |= 2;
     save_diag(x);
 
@@ -1264,6 +1291,16 @@ NTSTATUS evt_prepare_hardware(WDFDEVICE dev, WDFCMRESLIST raw, WDFCMRESLIST xlat
         return st;
     (void)ObReferenceObjectByHandle(th, THREAD_ALL_ACCESS, *PsThreadType, KernelMode, (PVOID*)&x->thread, NULL);
     ZwClose(th);
+    return STATUS_SUCCESS;
+}
+
+/* v15: system sleep (hibernation). No SPMI traffic while the bus driver is down, and a new start afterwards. */
+NTSTATUS evt_smio_init(WDFDEVICE dev) { UNREFERENCED_PARAMETER(dev); return STATUS_SUCCESS; }
+NTSTATUS evt_smio_suspend(WDFDEVICE dev) { get_ctx(dev)->asleep = 1; return STATUS_SUCCESS; }
+NTSTATUS evt_smio_restart(WDFDEVICE dev)
+{
+    InterlockedExchange(&get_ctx(dev)->resumed, 1);
+    get_ctx(dev)->asleep = 0;
     return STATUS_SUCCESS;
 }
 
@@ -1307,6 +1344,9 @@ NTSTATUS evt_device_add(WDFDRIVER drv, PWDFDEVICE_INIT init)
     WDF_PNPPOWER_EVENT_CALLBACKS_INIT(&pnp);
     pnp.EvtDevicePrepareHardware = evt_prepare_hardware;
     pnp.EvtDeviceReleaseHardware = evt_release_hardware;
+    pnp.EvtDeviceSelfManagedIoInit = evt_smio_init;
+    pnp.EvtDeviceSelfManagedIoSuspend = evt_smio_suspend;
+    pnp.EvtDeviceSelfManagedIoRestart = evt_smio_restart;
     WdfDeviceInitSetPnpPowerEventCallbacks(init, &pnp);
     WDF_OBJECT_ATTRIBUTES_INIT_CONTEXT_TYPE(&attr, dev_ctx_t);
     st = WdfDeviceCreate(&init, &attr, &dev);
