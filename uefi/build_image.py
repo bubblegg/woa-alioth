@@ -11,7 +11,7 @@ import f3delta as D
 import extract_tables
 
 BASE = 'da5abc2b5a311723'      # Mu-alioth-0.img, Mu-Silicium v4.2 release (SHA-256, first 16 digits)
-RESULT = '3d5002ba1641e950'    # the image this project is tested with
+RESULT = '4c1d210ab8670aae'    # the image this project is tested with
 h = lambda b: hashlib.sha256(b).hexdigest()
 
 

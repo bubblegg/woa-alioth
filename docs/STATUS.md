@@ -9,7 +9,7 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
 | CPU | 8 cores, full speed range, idle states, memory speed | ✅ |
 | Starting without a PC | after installing the boot image, see [INSTALL.md](INSTALL.md#starting-without-a-pc-optional). Restarts tested, starting after a complete power-off not | ✅ |
 | Internal storage |  | ✅ |
-| Display | brightness, lower landscape resolutions. The kit runs the screen at 60 Hz; 120 Hz works in first tests with another start image, which is not in the kit yet | ✅ |
+| Display | 120 Hz (fixed, no choice of 60 Hz in Windows), brightness, lower landscape resolutions | ✅ |
 | Touchscreen | the touch keyboard pops up when a text field is tapped | ✅ |
 | GPU | Adreno 650: Direct3D 11 and 12 for ARM64, x64 and x86 programs. Needs Windows 11 24H2 or newer, see [Graphics drivers](#graphics-drivers) | ✅ |
 | Heavy Direct3D 12 games | **can hang the GPU**: one tested game locks it up after seconds to minutes of 3D, Windows resets the GPU and the game closes. Cause unknown | ⚠️ |
