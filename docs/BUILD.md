@@ -30,6 +30,7 @@ Put these files into one folder:
 | `modem.img` | `adb pull /dev/block/by-name/modem_a modem.img` | `images\NON-HLOS.bin` |
 | `bluetooth.img` | `adb pull /dev/block/by-name/bluetooth_a bluetooth.img` | `images\BTFM.bin` |
 | `vendor\firmware\a650_zap.*` | `adb pull /vendor/firmware`, keep only `a650_zap.*` | inside `super.img`, partition `vendor` |
+| `vendor\firmware\cs35l41-dsp1-spk-prot*revb2*` | from the same folder: 3 files, speaker protection | inside `super.img`, partition `vendor` |
 | `vendor\etc\sensors\config\*.json` | `adb pull /vendor/etc/sensors/config` | inside `super.img`, partition `vendor` |
 
 Use the slot (`_a` or `_b`) that holds your stock firmware. Then:

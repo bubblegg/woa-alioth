@@ -11,7 +11,7 @@ import toolchain as T
 
 # driver -> extra import libraries (relative to the WDK's km\ARM64 library folder)
 DRIVERS = {'f3batt': ['battc.lib'], 'f3typec': [r'ucm\1.0\UcmCxStub.lib'], 'f3wdt': [], 'f3pcie': [], 'f3tsens': [], 'f3vts': [],
-           'f3ptcc': [], 'cs35l41amp': [], 'ft3658spi': [], 'spi5stub': [], 'f3uart': [r'sercx\2.0\sercxstubs.lib'], 'f3bt': [],
+           'f3ptcc': [], 'cs35l41amp': [], 'ft3658spi': [], 'spi5stub': [], 'f3uart': [r'sercx\2.0\sercxstubs.lib'], 'f3bt': [], 'f3ipcc': [],
            'f3cdc': ['wdmsec.lib'], 'f3sector': ['fltMgr.lib']}
 FILTERS = ('f3sector',)   # file system filters: no KMDF
 NS = {'m': 'http://schemas.microsoft.com/developer/msbuild/2003'}

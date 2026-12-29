@@ -14,6 +14,9 @@ foreach ($i in Get-ChildItem "$kit\drivers_phone" -Recurse -Filter *.inf | Sort-
     pnputil.exe /add-driver $i.FullName /install | Out-Null; Say "driver $($i.Name): $LASTEXITCODE"
 }
 
+#    Before the restart that follows: what the speaker amplifiers need (the driver reads it when it starts).
+foreach ($l in & { try { & "$PSScriptRoot\speaker_protection.ps1" } catch { "speaker protection: $($_.Exception.Message)" } }) { Say $l }
+
 # 3. hibernation crashes on this phone (docs\STATUS.md); also turns Fast Startup off
 powercfg.exe /hibernate off; Say "hibernation off: $LASTEXITCODE"
 

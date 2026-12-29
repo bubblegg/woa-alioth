@@ -61,7 +61,7 @@ HKR ,Parameters, AudioKeepOn, %REG_DWORD%, 0x0
 HKR ,Parameters, TouchKeepOn, %REG_DWORD%, 0x1
 HKR ,Parameters, UsbVbusBoost, %REG_DWORD%, 0x0   ; f3typec owns VBUS
 HKR ,Parameters, AdspRailVote, %REG_DWORD%, 0x1
-HKR ,Parameters, IpccBridge, %REG_DWORD%, 0x2
+HKR ,Parameters, IpccBridge, %REG_DWORD%, 0x0
 HKR ,Parameters, TertTdmPinInit, %REG_DWORD%, 0x0
 HKR ,Parameters, IcbHandOver, %REG_DWORD%, 0x1       ; drop the boot firmware's memory votes a minute after the start
 HKR ,Parameters, VerboseTrace, 0x00010003, 0

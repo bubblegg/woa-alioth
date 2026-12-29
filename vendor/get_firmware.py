@@ -5,7 +5,7 @@ usage: python -I vendor\get_firmware.py <input folder> <output folder>
 The input folder holds, for example from an official alioth fastboot ROM or from your own phone (docs\BUILD.md):
   modem.img       modem partition      (also called NON-HLOS.bin)     audio DSP, sensor DSP and video firmware
   bluetooth.img   bluetooth partition  (also called BTFM.bin)         Bluetooth firmware
-  vendor\         files from the vendor partition:  firmware\a650_zap.*  and  etc\sensors\{config\*.json}
+  vendor\         files from the vendor partition:  firmware\a650_zap.*, firmware\cs35l41-dsp1-spk-prot*revb2*  and  etc\sensors\{config\*.json}
 
 The firmware is signed by Xiaomi for this phone and must not be redistributed, so it is not in this repository.
 """
@@ -14,6 +14,7 @@ import hashlib, json, os, shutil, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPLIT = {'adsp': 'qcadsp8250.mbn', 'slpi': 'qcslpi8250.mbn', 'venus': 'venus.mbn'}
 TESTED = 'V14.0.8.0.TKHCNXM'   # MIUI 14, Android 13: the firmware the hashes in firmware.json belong to
+AMP = {'cs35l41_spk_prot.wmfw': 'cs35l41-dsp1-spk-prot-revb2.wmfw', 'cs35l41_top.bin': 'cs35l41-dsp1-spk-prot-RCV-revb2.bin', 'cs35l41_bottom.bin': 'cs35l41-dsp1-spk-prot-revb2.bin'}
 PLAIN = ('htbtfw10.tlv', 'htbtfw20.tlv', 'htnv10.bin', 'htnv20.bin')
 
 
@@ -99,6 +100,8 @@ def main(src, dst):
     v = up('vendor') or src; zap = lambda e: os.path.join(v, 'firmware', 'a650_zap.' + e); rd = lambda p: open(p, 'rb').read() if os.path.exists(p) else None
     if rd(zap('mdt')): got['a650_zap.mbn'] = squash(rd(zap('mdt')), lambda i: rd(zap(f'b{i:02d}')), False)
     elif rd(zap('elf')): got['a650_zap.mbn'] = rd(zap('elf'))
+    for n, f in AMP.items():
+        if rd(os.path.join(v, 'firmware', f)): got[n] = rd(os.path.join(v, 'firmware', f))
     for n, b in got.items(): open(os.path.join(dst, n), 'wb').write(b)
     cfg = os.path.join(v, 'etc', 'sensors', 'config'); js = sorted(f for f in os.listdir(cfg) if f.endswith('.json')) if os.path.isdir(cfg) else []
     if js:
@@ -107,7 +110,7 @@ def main(src, dst):
     ok = True
     for n, h in tested.items():
         s = 'MISSING' if n not in got else 'same as tested' if hashlib.sha256(got[n]).hexdigest() == h else f'not tested with this version (tested: {TESTED}), continuing anyway; please report whether it works'
-        ok &= n in got; print(f'{n:16} {s}')
+        ok &= n in got; print(f'{n:22} {s}')
     print(f'{"sensors":16} {len(js)} configuration files' if js else f'{"sensors":16} MISSING'); return ok and bool(js)
 
 

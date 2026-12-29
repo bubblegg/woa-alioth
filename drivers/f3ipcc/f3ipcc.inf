@@ -1,0 +1,60 @@
+; f3ipcc.inf - Poco F3 (alioth) IPCC interrupt demultiplexer: signals of the audio and sensor processors (ACPI\QCOM25C2).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = f3ipcc.cat
+DriverVer   = 12/29/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%,,,""
+
+[SourceDisksFiles]
+f3ipcc.sys = 1,,
+
+[Manufacturer]
+%Mfg% = Std,NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Ipcc_Inst, ACPI\QCOM25C2
+
+[Ipcc_Inst.NT]
+CopyFiles = Ipcc_Files
+
+[Ipcc_Files]
+f3ipcc.sys
+
+[Ipcc_Inst.NT.HW]
+AddReg = Ipcc_Security
+
+[Ipcc_Security]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+
+[Ipcc_Inst.NT.Services]
+AddService = f3ipcc, 0x00000002, Ipcc_Svc
+
+[Ipcc_Svc]
+DisplayName   = %SvcDesc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\f3ipcc.sys
+
+
+[Ipcc_Inst.NT.Wdf]
+KmdfService = f3ipcc, Ipcc_Wdf
+
+[Ipcc_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg     = "f3proj"
+Disk    = "f3ipcc install disk"
+Desc    = "Poco F3 IPCC interrupts"
+SvcDesc = "Poco F3 IPCC interrupt driver"

@@ -9,14 +9,14 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
 | CPU | 8 cores, full speed range, idle states, memory speed | ✅ |
 | Starting without a PC | after installing the boot image, see [INSTALL.md](INSTALL.md#starting-without-a-pc-optional). Restarts tested, starting after a complete power-off not | ✅ |
 | Internal storage |  | ✅ |
-| Display | 60 Hz, brightness, lower landscape resolutions | ✅ |
+| Display | brightness, lower landscape resolutions. The kit runs the screen at 60 Hz; 120 Hz works in first tests with another start image, which is not in the kit yet | ✅ |
 | Touchscreen | the touch keyboard pops up when a text field is tapped | ✅ |
 | GPU | Adreno 650: Direct3D 11 and 12 for ARM64, x64 and x86 programs. Needs Windows 11 24H2 or newer, see [Graphics drivers](#graphics-drivers) | ✅ |
 | Heavy Direct3D 12 games | **can hang the GPU**: one tested game locks it up after seconds to minutes of 3D, Windows resets the GPU and the game closes. Cause unknown | ⚠️ |
 | Old games that load for ever | 32-bit games from the time of 512-byte disks read files in steps this storage refuses. `f3sector` makes such reads work: test reads that failed before pass now. The game it was made for, Just Cause 2, was not tried on this phone | ⚠️ |
 | OpenGL | not in the driver, needs Microsoft's "OpenCL, OpenGL, and Vulkan Compatibility Pack" from the Store. One game tested (Stormworks): intro, menu and loading ran, then it crashed in the game. Cause unknown | ⚠️ |
 | Video | H.264 decoding in hardware works. HEVC gives wrong pictures above 256 pixels width, no VP9 (missing in the phone's firmware), encoding untested | ⚠️ |
-| Speakers and earpiece |  | ✅ |
+| Speakers and earpiece | with the protection program Android uses (coil temperature, cone movement), set to the factory calibration of the phone | ✅ |
 | Microphone |  | ✅ |
 | Analog USB-C headphones | no driver for the audio switch | ❌ |
 | WLAN | QCA6390 | ✅ |
@@ -60,6 +60,11 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   have made their own requests. Memory, disk and GPU speed did not change noticeably; how much battery it saves is **not measured**, and a long standby
   with it is not tested. To turn it off, set `IcbHandOver` to 0 in the PEP service's `Parameters` key and restart.
 - `f3sector` and this PEP run on the phone since 28 December 2026. The kit with both of them was built, but not installed from scratch.
+- **Speaker protection:** recorded with the phone's microphone, the protected path is about 6.5 dB louder than the unprotected one before it, and a 1 kHz tone
+  stays clean. The program accepts the calibration and its temperature reading rises while sound plays. How it limits at full volume is not measured. If the
+  files are missing, the speakers use the old, unprotected path.
+- **Signals of the audio and sensor processors** now arrive through their real interrupt (`f3ipcc`) and leave through the right register (`qcglink8250`).
+  Before, a thread in the PEP polled and signalled blindly, about 125 times per second. Sensors and sound work with it on the phone since 29 December 2026.
 - **A second Poco F3** runs this kit with Windows 26300. Its owner reports display, GPU, touch, sound, Wi-Fi, buttons, charging and USB-C working. The setup
   scripts had not run there, which caused blue screens (sensor processor) and USB-C trouble; adding the skipped steps made the sensors start
   and USB-C work. Whether the blue screens are gone is not confirmed yet. See [INSTALL.md](INSTALL.md#blue-screens-or-missing-parts).
@@ -86,6 +91,8 @@ The kernel driver and the Direct3D files belong together: do not mix them with f
 to hang the GPU; use the kit version before this change (commit `de72962`) for those.
 
 ## Safety notes
-- `f3wdt` arms the watchdog in the power chip: if Windows hangs, the phone resets itself.
+- `f3wdt` arms the watchdog in the power chip: if Windows hangs, the phone resets itself. It can also make the next restart end in fastboot or the
+  recovery, without holding a key (IOCTL `NEXT_BOOT`, see the head of `f3wdt.c`).
+- `cs35l41amp` drives the speakers. Its protection needs the tuning and calibration that belong to this phone model; do not give it files of another one.
 - `f3typec` sets the charging current from what the charger advertises. An error there affects real hardware, so change it with care.
 - Do not read physical addresses by guesswork on this chip: some registers hang the whole phone.

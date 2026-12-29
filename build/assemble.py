@@ -20,11 +20,12 @@ import toolchain as T
 
 R = T.REPO
 # our packages: folder in drivers\ -> {file in the package: compiled driver}
-OWN = {'cs35l41amp': {}, 'f3batt': {}, 'f3bt': {}, 'f3sector': {}, 'f3uart': {}, 'f3ptcc': {}, 'f3tsens': {}, 'f3typec': {}, 'f3vts': {}, 'f3wdt': {}, 'ft3658spi': {}, 'spi5stub': {},
+OWN = {'cs35l41amp': {}, 'f3batt': {}, 'f3bt': {}, 'f3ipcc': {}, 'f3sector': {}, 'f3uart': {}, 'f3ptcc': {}, 'f3tsens': {}, 'f3typec': {}, 'f3vts': {}, 'f3wdt': {}, 'ft3658spi': {}, 'spi5stub': {},
        'f3pcie': {'f3pcie.sys': 'f3pcie.sys', 'f3pcieb.sys': 'f3pcie.sys'}, 'f3smmustub': {'f3stub.sys': 'spi5stub.sys'}, 'pep': {'qcpep.sys': 'qcpep.sys'},
        'f3btnkbd': None, 'f3nodrv': None, 'f3thermal': None, 'f3ursext': None}
 # added on the phone once our certificate is trusted (setup\machine_setup.ps1): drivers that compete with one of Windows' own, and f3sector, which belongs to no device
 PHONE = ('f3typec', 'f3ursext', 'f3btnkbd', 'gpu', 'f3sector')
+AMP = {'spk-prot.wmfw': 'cs35l41_spk_prot.wmfw', 'amp0.bin': 'cs35l41_top.bin', 'amp1.bin': 'cs35l41_bottom.bin'}   # names cs35l41amp.sys looks for: stock files
 BT = ('htbtfw10.tlv', 'htbtfw20.tlv', 'htnv10.bin', 'htnv20.bin')
 SOC0 = {'hw_platform': 'ALIOTH', 'platform_subtype': 'Unknown', 'platform_subtype_id': '0', 'platform_version': '65536', 'soc_id': '356', 'revision': '2.1'}
 SNS_REG = ['version=4'] + [f'file={n}=/sys/devices/soc0/{n}' for n in ('hw_platform', 'platform_subtype', 'platform_subtype_id', 'platform_version', 'soc_id', 'revision')] + \
@@ -102,6 +103,7 @@ def main():
     for n, s in SOC0.items(): wr(os.path.join(sd, 'sys', 'devices', 'soc0', n), (s + '\n').encode())
     os.makedirs(os.path.join(sd, 'persist', 'sensors', 'registry', 'registry'))
     wr(os.path.join(sd, 'persist', 'sensors', 'registry', 'registry', 'keep.txt'), b'the sensor DSP writes its registry here\r\n')
+    for n, f in AMP.items(): wr(os.path.join(st, 'cs35l41', n), fw(f))      # speaker protection, copied by setup\machine_setup.ps1
     # the timer extension belongs to the PEP package and needs its own certificate
     q = os.path.join(drv, 'halext-qctimer', 'HalExtQCTimer.dll'); dll = os.path.join(drv, 'pep', 'HalExtQCTimer.dll'); sign.remove(q); shutil.move(q, dll); shutil.rmtree(os.path.dirname(q))
 

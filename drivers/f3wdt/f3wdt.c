@@ -31,6 +31,8 @@
  *   0x8F3D2008 HEARTBEAT  (no data)
  *   0x8F3D200C SUPERVISE  in ULONG ms (0 = off, else >= 10000)
  *   0x8F3D2010 ARM        in ULONG 0/1 (runtime disarm/arm, not persistent)
+ *   0x8F3D2014 NEXT_BOOT  in ULONG 0 normal, 1 recovery, 2 fastboot: what the boot loader starts after the next
+ *                         restart (PON SOFT_RB_SPARE bits 7..1, as Linux qcom-pon); out ULONG: the register (v8)
  */
 #include <ntddk.h>
 #include <wdf.h>
@@ -57,6 +59,7 @@ DEFINE_GUID(F3_GUID_CONSOLE_DISPLAY_STATE, 0x6fe69556, 0x704a, 0x47a0, 0x8f, 0x2
 #define PON_PET      0x58
 #define S2_EN        0x80
 #define RESET_DVDD_HARD 0x08
+#define PON_SOFT_RB_SPARE 0x8F   /* boot loader reads the restart reason here, bits 7..1 (PM8150 = gen 2 layout) */
 
 #define APSS_EN  0x08
 
@@ -65,6 +68,7 @@ DEFINE_GUID(F3_GUID_CONSOLE_DISPLAY_STATE, 0x6fe69556, 0x704a, 0x47a0, 0x8f, 0x2
 #define IOCTL_F3WDT_HEARTBEAT 0x8F3D2008u
 #define IOCTL_F3WDT_SUPERVISE 0x8F3D200Cu
 #define IOCTL_F3WDT_ARM       0x8F3D2010u
+#define IOCTL_F3WDT_NEXT_BOOT 0x8F3D2014u
 #define RESET_MAGIC           0x21545352u  /* "RST!" */
 
 #define MODE_OFF      0
@@ -199,6 +203,17 @@ static BOOLEAN PonRegs(DEV_CTX *dx, ULONG *v)
     KeAcquireSpinLock(&dx->SpmiLock, &irql);
     ok = PonReadRaw(dx, PON_S1_TIMER, 4, v);
     KeReleaseSpinLock(&dx->SpmiLock, irql);
+    return ok;
+}
+
+static BOOLEAN PonRead1(DEV_CTX *dx, UCHAR off, UCHAR *out)
+{
+    KIRQL irql; BOOLEAN ok; ULONG v = 0;
+    if (F3SpmiRead(&dx->Spmi, (PON_PPID << 8) | off, out, 1) == 0) return TRUE;
+    KeAcquireSpinLock(&dx->SpmiLock, &irql);
+    ok = PonReadRaw(dx, off, 1, &v);
+    KeReleaseSpinLock(&dx->SpmiLock, irql);
+    *out = (UCHAR)v;
     return ok;
 }
 
@@ -410,7 +425,8 @@ static VOID EvtIoctl(WDFQUEUE Queue, WDFREQUEST Request, size_t OutLen, size_t I
     PULONG in = NULL;
     UNREFERENCED_PARAMETER(OutLen);
 
-    if ((Code == IOCTL_F3WDT_RESET_NOW || Code == IOCTL_F3WDT_SUPERVISE || Code == IOCTL_F3WDT_ARM) &&
+    if ((Code == IOCTL_F3WDT_RESET_NOW || Code == IOCTL_F3WDT_SUPERVISE || Code == IOCTL_F3WDT_ARM ||
+         Code == IOCTL_F3WDT_NEXT_BOOT) &&
         (InLen < sizeof(ULONG) || !NT_SUCCESS(WdfRequestRetrieveInputBuffer(Request, sizeof(ULONG), (PVOID *)&in, NULL)))) {
         WdfRequestComplete(Request, STATUS_INVALID_PARAMETER);
         return;
@@ -423,7 +439,7 @@ static VOID EvtIoctl(WDFQUEUE Queue, WDFREQUEST Request, size_t OutLen, size_t I
         st = WdfRequestRetrieveOutputBuffer(Request, F3WDT_STATUS_V4_SIZE, (PVOID *)&s, &olen);
         if (!NT_SUCCESS(st)) break;
         RtlZeroMemory(s, olen < sizeof(*s) ? olen : sizeof(*s));
-        s->Version = 7; s->Mode = (ULONG)dx->Mode; s->Enabled = dx->Enabled; s->TimeoutSec = dx->TimeoutSec;
+        s->Version = 8; s->Mode = (ULONG)dx->Mode; s->Enabled = dx->Enabled; s->TimeoutSec = dx->TimeoutSec;
         s->PetMs = dx->PetMs; s->SuperviseMs = (ULONG)dx->SuperviseMs; s->Pets = (ULONG)dx->Pets;
         s->SkippedPets = (ULONG)dx->Skipped; s->Apid = dx->Apid;
         if (dx->Obs && PonRegs(dx, &v)) s->PonRegs = v;
@@ -464,6 +480,16 @@ static VOID EvtIoctl(WDFQUEUE Queue, WDFREQUEST Request, size_t OutLen, size_t I
             WdtDisable(dx);
         }
         break;
+    case IOCTL_F3WDT_NEXT_BOOT: {
+        ULONG mode = *in, *o = NULL;          /* METHOD_BUFFERED: in and out share the buffer */
+        UCHAR r = 0;
+        if (mode > 2 || !dx->Rw) { st = STATUS_INVALID_PARAMETER; break; }
+        if (!PonRead1(dx, PON_SOFT_RB_SPARE, &r) ||
+            !PonWrite(dx, PON_SOFT_RB_SPARE, (UCHAR)((r & 1) | (mode << 1))) ||
+            !PonRead1(dx, PON_SOFT_RB_SPARE, &r) || ((ULONG)r >> 1) != mode) { st = STATUS_IO_DEVICE_ERROR; break; }
+        if (NT_SUCCESS(WdfRequestRetrieveOutputBuffer(Request, sizeof(ULONG), (PVOID *)&o, NULL))) { *o = r; info = sizeof(ULONG); }
+        break;
+    }
     default:
         st = STATUS_INVALID_DEVICE_REQUEST;
     }

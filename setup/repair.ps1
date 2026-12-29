@@ -13,7 +13,7 @@ function Test($ok, $s) { if (-not $ok) { $script:open++ }; Say "$(if ($ok) { 'ok
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Start it as administrator.' }
 if ($env:PROCESSOR_ARCHITECTURE -ne 'ARM64') { throw "This is not the phone ($env:PROCESSOR_ARCHITECTURE)." }
 foreach ($id in 'ACPI\QCOM2575\*', 'ACPI\VEN_QCOM&DEV_253A*') { if (-not (Get-PnpDevice -InstanceId $id -ErrorAction SilentlyContinue)) { throw 'USB-C controller or GPU of the Poco F3 not found: wrong phone, or started with another boot.img.' } }
-foreach ($p in 'drivers', 'drivers_phone', 'setup\fastRPC', 'setup\f3_test.cer', 'setup\f3_halext.cer', 'setup\machine_setup.ps1') { if (-not (Test-Path "$kit\$p")) { throw "The kit is not complete: $kit\$p is missing." } }
+foreach ($p in 'drivers', 'drivers_phone', 'setup\fastRPC', 'setup\cs35l41', 'setup\f3_test.cer', 'setup\f3_halext.cer', 'setup\machine_setup.ps1') { if (-not (Test-Path "$kit\$p")) { throw "The kit is not complete: $kit\$p is missing." } }
 
 $rpc = "$sys\drivers\DriverData\Qualcomm\fastRPC"        # what the sensor DSP reads from Windows, see prepare_windows.ps1
 # devices for which Windows has a driver of its own, which wins if ours was added before its certificate was trusted
@@ -56,6 +56,7 @@ function Show-State {
         $t = (New-Object Security.Cryptography.X509Certificates.X509Certificate2 "$PSScriptRoot\f3_test.cer").Thumbprint; Test (Test-Path "Cert:\LocalMachine\$s\$t") "certificate in $s"
     }
     foreach ($r in $rivals) { $d = Get-Rival $r; $bad = @($d | Where-Object { -not (Test-Ours $_ $r.Inf) }).Count; Test ($d.Count -and -not $bad) "driver for $($r.Name): $($d.Count) device(s), $bad with another driver" }
+    $n = @(Get-ChildItem "$sys\drivers\DriverData\f3proj\cs35l41" -ErrorAction SilentlyContinue).Count; Test ($n -eq 5) "speaker protection: $n of 5 files (5 = with this phone's calibration)"
     Test ((Get-Service f3sector -ErrorAction SilentlyContinue).Status -eq 'Running') 'file filter for old games (f3sector) is running'
     foreach ($k in Get-UrsKeys) { $m = (Get-ItemProperty $k -ErrorAction SilentlyContinue).RoleSwitchMode; Test ($m -eq 3) "USB role setting: $m (3 = follows the cable)" }
     Test ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction SilentlyContinue).HibernateEnabled -eq 0) 'hibernation is off'

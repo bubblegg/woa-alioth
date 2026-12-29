@@ -6,6 +6,14 @@
  *    {u32 reg, u32 val}; reg 0xFFFFFFFF = delay val microseconds) on every D0 entry.
  *  - Exposes \\.\F3Amp<UID> with IOCTLs for 32-bit register read/write, sequences and reset control.
  * CS35L41 I2C protocol: 32-bit big-endian register address, 32-bit big-endian data.
+ *
+ * v6 (2026-12-29): speaker protection. The amp has its own DSP (HALO core); stock Android runs Cirrus' protection program
+ *  in it, which watches voltage and current of the speaker and limits coil temperature and cone movement. The files are the
+ *  phone's own stock ones (vendor and persist partition), not part of this package, in HALO_DIR:
+ *    spk-prot.wmfw   vendor/firmware/cs35l41-dsp1-spk-prot-revb2.wmfw
+ *    amp0.bin        ...-spk-prot-RCV-revb2.bin (tuning, top speaker, 0x41)    amp1.bin   ...-spk-prot-revb2.bin (bottom, 0x40)
+ *    cal0.bin        persist/audio/cs35l41_cal_right.bin (factory value)       cal1.bin   persist/audio/cs35l41_cal.bin
+ *  Without the files, or if the program does not start, the amp stays on the direct path as in v5.
  */
 #include <ntddk.h>
 #include <wdf.h>
@@ -40,7 +48,14 @@ typedef struct _AMP_INFO {
     ULONG    PinCfg119;     /* TLMM cfg of gpio119 / gpio120 (SDA/SCL) */
     ULONG    PinCfg120;
     LONG     ClkStatus;     /* STATUS_SUCCESS when SE3 is clocked; otherwise I2C stays disabled */
+    LONG     HaloStatus;    /* v6: 0 = protection program runs, STATUS_PENDING = not tried yet, else why not */
+    ULONG    HaloStep;      /* v6: progress of the last load */
+    ULONG    HaloMs;        /* v6: load time */
+    ULONG    HaloCalR;      /* v6: calibration given to the program (0 = none) */
 } AMP_INFO;
+#define AMP_INFO_V5_SIZE FIELD_OFFSET(AMP_INFO, HaloStatus)
+
+#define HALO_CHUNK 240      /* multiple of 12 and 20 bytes: whole packed XM/YM and PM groups */
 
 typedef struct _DEV_CTX {
     WDFIOTARGET   I2c;
@@ -53,6 +68,10 @@ typedef struct _DEV_CTX {
     ULONG         Attempts;
     ULONG         Gain;
     WDFTIMER      Retry;
+    WDFTIMER      Halo;     /* v6: loads the protection program once the amp is up */
+    ULONG         HaloTries;
+    volatile BOOLEAN Down;
+    UCHAR         Burst[4 + HALO_CHUNK];
 } DEV_CTX;
 WDF_DECLARE_CONTEXT_TYPE_WITH_NAME(DEV_CTX, GetCtx)
 
@@ -62,6 +81,8 @@ EVT_WDF_DEVICE_PREPARE_HARDWARE AmpPrepare;
 EVT_WDF_DEVICE_D0_ENTRY AmpD0Entry;
 EVT_WDF_IO_QUEUE_IO_DEVICE_CONTROL AmpIoctl;
 EVT_WDF_TIMER AmpRetryTimer;
+EVT_WDF_TIMER AmpHaloTimer;
+EVT_WDF_DEVICE_D0_EXIT AmpD0Exit;
 
 static LONG g_ResetDone;
 static KEVENT g_ResetEvt;
@@ -296,6 +317,206 @@ static NTSTATUS AmpInit(DEV_CTX *c, ULONG gain)
     return st;
 }
 
+/* ---------------------------------------------------------------- v6: speaker protection program (HALO DSP)
+ * File formats and register use as in Linux cs_dsp.c / cs35l41-lib.c (HALO): WMFW v3 = blocks {type << 24 | offset, length},
+ * WMDR = blocks {offset16, type16, algorithm, version, rate, length}. The bytes go to the DSP memory in file order. */
+#define HALO_DIR      L"\\SystemRoot\\System32\\drivers\\DriverData\\f3proj\\cs35l41\\"
+#define XM_PACK       0x02000000u
+#define YM_PACK       0x02C00000u
+#define PM_PACK       0x03800000u
+#define XM_WORD       0x02800000u
+#define YM_WORD       0x03400000u
+#define HALO_CTRL     0x02B80000u
+#define HALO_CORE     (HALO_CTRL + 0x41000u)
+#define HALO_MPU      (HALO_CTRL + 0x43000u)
+#define ALG_CSPL      0xCDu         /* the protection algorithm */
+#define ALG_MAX       8
+#define HALO_GAIN     18            /* stock mixer: AMP PCM Gain 18 */
+#define FILE_MAX_LEN  (256 * 1024)
+
+typedef struct _BLOB { UCHAR *P; ULONG Len; } BLOB;
+typedef struct _HALO_ALG { ULONG Id, Xm, Ym; } HALO_ALG;
+
+static ULONG Le32(const UCHAR *p) { return p[0] | ((ULONG)p[1] << 8) | ((ULONG)p[2] << 16) | ((ULONG)p[3] << 24); }
+static ULONG Le16(const UCHAR *p) { return p[0] | ((ULONG)p[1] << 8); }
+
+static VOID BlobFree(BLOB *b) { if (b->P) ExFreePoolWithTag(b->P, 'hmA3'); b->P = NULL; b->Len = 0; }
+
+static NTSTATUS BlobRead(PCWSTR name, BLOB *b)
+{
+    DECLARE_UNICODE_STRING_SIZE(path, 128); OBJECT_ATTRIBUTES oa; IO_STATUS_BLOCK io; HANDLE h; NTSTATUS st;
+    FILE_STANDARD_INFORMATION fi; LARGE_INTEGER zero = { 0 };
+    b->P = NULL; b->Len = 0;
+    st = RtlUnicodeStringPrintf(&path, L"%ws%ws", HALO_DIR, name);
+    if (!NT_SUCCESS(st)) return st;
+    InitializeObjectAttributes(&oa, &path, OBJ_CASE_INSENSITIVE | OBJ_KERNEL_HANDLE, NULL, NULL);
+    st = ZwCreateFile(&h, GENERIC_READ | SYNCHRONIZE, &oa, &io, NULL, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_OPEN,
+                      FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT, NULL, 0);
+    if (!NT_SUCCESS(st)) return st;
+    st = ZwQueryInformationFile(h, &io, &fi, sizeof(fi), FileStandardInformation);
+    if (NT_SUCCESS(st) && (fi.EndOfFile.QuadPart < 4 || fi.EndOfFile.QuadPart > FILE_MAX_LEN)) st = STATUS_FILE_INVALID;
+    if (NT_SUCCESS(st)) {
+        b->Len = fi.EndOfFile.LowPart; b->P = (UCHAR *)ExAllocatePool2(POOL_FLAG_PAGED, b->Len, 'hmA3');
+        st = b->P ? ZwReadFile(h, NULL, NULL, NULL, &io, b->P, b->Len, &zero, NULL) : STATUS_INSUFFICIENT_RESOURCES;
+        if (NT_SUCCESS(st) && io.Information != b->Len) st = STATUS_FILE_INVALID;
+        if (!NT_SUCCESS(st)) BlobFree(b);
+    }
+    ZwClose(h);
+    return st;
+}
+
+static NTSTATUS BurstWrite(DEV_CTX *c, ULONG reg, const UCHAR *p, ULONG len)
+{
+    if ((reg | len) & 3) return STATUS_FILE_INVALID;
+    while (len) {
+        WDF_MEMORY_DESCRIPTOR md; ULONG_PTR done = 0; NTSTATUS st; ULONG n = len < HALO_CHUNK ? len : HALO_CHUNK;
+        c->Burst[0] = (UCHAR)(reg >> 24); c->Burst[1] = (UCHAR)(reg >> 16); c->Burst[2] = (UCHAR)(reg >> 8); c->Burst[3] = (UCHAR)reg;
+        RtlCopyMemory(c->Burst + 4, p, n);
+        WDF_MEMORY_DESCRIPTOR_INIT_BUFFER(&md, c->Burst, 4 + n);
+        st = WdfIoTargetSendWriteSynchronously(c->I2c, NULL, &md, NULL, NULL, &done);
+        if (!NT_SUCCESS(st)) return st;
+        reg += n; p += n; len -= n;
+    }
+    return STATUS_SUCCESS;
+}
+
+/* v3 algorithm block: id, name (u8 length), description (u16 length), count, then {offset16, type16, size, u8 name length, name ...} */
+static BOOLEAN FindCoef(const UCHAR *b, ULONG len, ULONG alg, const char *name, ULONG *word)
+{
+    ULONG q, n, sz, nl = (ULONG)strlen(name);
+    if (len < 16 || Le32(b) != alg) return FALSE;
+    q = 4 + ((b[4] + 4u) & ~3u); if (q + 2 > len) return FALSE;
+    q += (Le16(b + q) + 5u) & ~3u; if (q + 4 > len) return FALSE;
+    for (n = Le32(b + q), q += 4; n && q + 9 <= len; n--, q += 8 + sz) {
+        sz = Le32(b + q + 4); if (sz > len - q - 8) return FALSE;
+        if (b[q + 8] == nl && nl < sz && Le16(b + q + 2) == 5 && RtlEqualMemory(b + q + 9, name, nl)) { *word = Le16(b + q); return TRUE; }
+    }
+    return FALSE;
+}
+
+static const HALO_ALG *FindAlg(const HALO_ALG *a, ULONG n, ULONG id)
+{
+    for (; n; n--, a++) if (a->Id == id) return a;
+    return NULL;
+}
+
+#define TRY(x) do { st = (x); if (!NT_SUCCESS(st)) return st; } while (0)
+static NTSTATUS HaloStart(DEV_CTX *c, const BLOB *fw, const BLOB *tune, ULONG calR)
+{
+    static const ULONG src[6] = { 0x18, 0x19, 0x28, 0x29, 0x3A, 0x3B };    /* DSP RX3..8: V, I, battery, boost, temperature monitors */
+    static const char *const cal[4] = { "CAL_AMBIENT", "CAL_R", "CAL_STATUS", "CAL_CHECKSUM" };
+    static const UCHAR acc[5] = { 0x00, 0x04, 0x08, 0x0C, 0x14 };
+    ULONG calv[4], calw[4] = { 0 }, o, i, k, l, t, v, n, ch = (c->Info.Uid == '1') ? 1u : 0u, have = 0;
+    HALO_ALG alg[ALG_MAX + 1]; const HALO_ALG *a; NTSTATUS st; const UCHAR *p;
+    calv[0] = 30; calv[1] = calR; calv[2] = 1; calv[3] = calR + 1;
+    if (fw->Len < 48 || !RtlEqualMemory(fw->P, "WMFW", 4) || fw->P[10] != 4 || Le32(fw->P + 4) > fw->Len ||
+        tune->Len < 36 || !RtlEqualMemory(tune->P, "WMDR", 4) || (Le32(tune->P + 4) & 0xFFFFFF) > tune->Len) return STATUS_FILE_INVALID;
+
+    /* DAC input off, amp off, core stopped and reset */
+    c->Info.HaloStep = 10;
+    TRY(Upd(c, 0x4C00, 0x7F, 0)); TRY(Upd(c, 0x2014, 1, 0)); Delay(5000);
+    TRY(RegWrite(c, HALO_CORE, 0)); TRY(RegWrite(c, HALO_CTRL + 0x10, 1)); Delay(2000);
+    for (i = 0; i < 8; i++) { TRY(RegWrite(c, HALO_CTRL + 0x80 + 8 * i, 1)); TRY(RegWrite(c, HALO_CTRL + 0x280 + 8 * i, 1)); }  /* fs errata */
+
+    c->Info.HaloStep = 11;
+    for (o = Le32(fw->P + 4); o + 8 <= fw->Len; o += 8 + l) {
+        t = Le32(fw->P + o); l = Le32(fw->P + o + 4); p = fw->P + o + 8;
+        if (l > fw->Len - o - 8) return STATUS_FILE_INVALID;
+        switch (t >> 24) {
+        case 0x10: TRY(BurstWrite(c, PM_PACK + (t & 0xFFFFFF) * 5, p, l)); break;
+        case 0x11: TRY(BurstWrite(c, (XM_PACK + (t & 0xFFFFFF) * 3) & ~3u, p, l)); break;
+        case 0x12: TRY(BurstWrite(c, (YM_PACK + (t & 0xFFFFFF) * 3) & ~3u, p, l)); break;
+        case 0xF2: for (i = 0; i < 4; i++) if (FindCoef(p, l, ALG_CSPL, cal[i], &calw[i])) have |= 1u << i; break;
+        case 0xFE: case 0xFF: break;                                     /* name, info text */
+        default: return STATUS_FILE_INVALID;
+        }
+    }
+
+    /* algorithm table in XM: {core, revision, vendor, id, version, xm base, size, ym base, size, count}, then {id, version, xm, size, ym, size} */
+    c->Info.HaloStep = 12;
+    TRY(RegRead(c, XM_WORD + 4 * 3, &alg[0].Id)); TRY(RegRead(c, XM_WORD + 4 * 5, &alg[0].Xm)); TRY(RegRead(c, XM_WORD + 4 * 7, &alg[0].Ym));
+    TRY(RegRead(c, XM_WORD + 4 * 9, &n));
+    if (n == 0 || n > ALG_MAX) return STATUS_FILE_INVALID;
+    for (i = 0; i < n; i++) {
+        k = XM_WORD + 4 * (10 + 6 * i);
+        TRY(RegRead(c, k, &alg[i + 1].Id)); TRY(RegRead(c, k + 8, &alg[i + 1].Xm)); TRY(RegRead(c, k + 16, &alg[i + 1].Ym));
+    }
+    n++;
+
+    c->Info.HaloStep = 13;
+    for (o = Le32(tune->P + 4) & 0xFFFFFF; o + 20 <= tune->Len; o += 20 + ((l + 3) & ~3u)) {
+        k = Le16(tune->P + o); t = Le16(tune->P + o + 2); l = Le32(tune->P + o + 16); p = tune->P + o + 20;
+        if (l > tune->Len - o - 20) return STATUS_FILE_INVALID;
+        if ((t >> 8) >= 0xFC) continue;                                  /* text, metadata */
+        a = FindAlg(alg, n, Le32(tune->P + o + 4)); if (!a) return STATUS_FILE_INVALID;
+        switch (t) {
+        case 0x11: v = ((XM_PACK + a->Xm * 3) & ~3u) + k; break;
+        case 0x12: v = ((YM_PACK + a->Ym * 3) & ~3u) + k; break;
+        case 0x05: v = XM_WORD + a->Xm * 4 + k; break;
+        case 0x06: v = YM_WORD + a->Ym * 4 + k; break;
+        default: return STATUS_FILE_INVALID;
+        }
+        TRY(BurstWrite(c, v, p, l));
+    }
+
+    c->Info.HaloStep = 14;
+    a = FindAlg(alg, n, ALG_CSPL); if (!a || have != 0xF) return STATUS_FILE_INVALID;
+    if (calR) for (i = 0; i < 4; i++) TRY(RegWrite(c, XM_WORD + 4 * (a->Xm + calw[i]), calv[i]));
+
+    /* memory protection open for the core, inputs, monitors, gain; then start */
+    c->Info.HaloStep = 15;
+    TRY(RegWrite(c, HALO_MPU + 0x140, 0x5555)); TRY(RegWrite(c, HALO_MPU + 0x140, 0xAAAA));
+    for (k = 0; k < 4; k++) for (i = 0; i < 5; i++) TRY(RegWrite(c, HALO_MPU + 0x18 * k + acc[i], 0xFFFFFFFF));
+    TRY(RegWrite(c, HALO_MPU + 0x140, 0));
+    TRY(RegWrite(c, 0x4C40, 8 + ch)); TRY(RegWrite(c, 0x4C44, 8 + ch));   /* audio in: ASPRX1 / ASPRX2 */
+    for (i = 0; i < 6; i++) TRY(RegWrite(c, 0x4C48 + 4 * i, src[i]));
+    TRY(Upd(c, 0x2018, 0x3700, 0x3700));                                 /* VP, VBST, temperature, V, I monitors on */
+    TRY(Upd(c, 0x6C04, 0x3E0, HALO_GAIN << 5));
+    TRY(RegWrite(c, HALO_CORE, 0x201)); TRY(RegWrite(c, HALO_CORE, 0x001));
+
+    c->Info.HaloStep = 16;
+    for (i = 0, v = 0; i < 25 && v != 2; i++) { Delay(2000); TRY(RegRead(c, XM_WORD + 4 * alg[0].Xm, &v)); }   /* HALO_STATE: 2 = running */
+    if (v != 2) return STATUS_IO_TIMEOUT;
+    TRY(RegRead(c, XM_WORD + 4 * (a->Xm + 3), &v)); if (v) return STATUS_UNSUCCESSFUL;       /* CSPL_ERRORNO */
+    TRY(Upd(c, 0x4C00, 0x7F, 0x32)); TRY(Upd(c, 0x2014, 1, 1));          /* DAC <- DSP TX1, GLOBAL_EN */
+    c->Info.HaloStep = 0; c->Info.HaloCalR = calR;
+    return STATUS_SUCCESS;
+}
+
+/* Lock held, amp initialized. Any failure leaves the amp on the direct path. */
+static NTSTATUS HaloLoad(DEV_CTX *c)
+{
+    BLOB fw, tune, cal; ULONG calR = 0; BOOLEAN one = c->Info.Uid == '1'; NTSTATUS st; ULONGLONG t0 = KeQueryInterruptTime();
+    c->Info.HaloStep = 1; c->Info.HaloCalR = 0;
+    st = BlobRead(L"spk-prot.wmfw", &fw);
+    if (!NT_SUCCESS(st)) return st;
+    c->Info.HaloStep = 2;
+    st = BlobRead(one ? L"amp1.bin" : L"amp0.bin", &tune);
+    if (NT_SUCCESS(st)) {
+        if (NT_SUCCESS(BlobRead(one ? L"cal1.bin" : L"cal0.bin", &cal))) {
+            calR = Le32(cal.P); if (calR < 4000 || calR > 20000) calR = 0;   /* about 2.9 .. 14 ohm */
+            BlobFree(&cal);
+        }
+        st = HaloStart(c, &fw, &tune, calR);
+        if (!NT_SUCCESS(st)) { ULONG step = c->Info.HaloStep; (void)AmpInit(c, c->Gain); c->Info.HaloStep = step; }
+        BlobFree(&tune);
+    }
+    BlobFree(&fw);
+    c->Info.HaloMs = (ULONG)((KeQueryInterruptTime() - t0) / 10000);
+    return st;
+}
+
+VOID AmpHaloTimer(WDFTIMER t)
+{
+    DEV_CTX *c = GetCtx((WDFDEVICE)WdfTimerGetParentObject(t)); NTSTATUS st;
+    if (c->Down) return;
+    WdfWaitLockAcquire(c->Lock, NULL);
+    st = c->Info.HaloStatus = HaloLoad(c);
+    WdfWaitLockRelease(c->Lock);
+    if (!NT_SUCCESS(st) && c->Info.HaloStep >= 10 && st != STATUS_FILE_INVALID && !c->Down && ++c->HaloTries < 3)
+        WdfTimerStart(t, WDF_REL_TIMEOUT_IN_MS(2000));                   /* bus trouble: again */
+}
+
 NTSTATUS DriverEntry(PDRIVER_OBJECT drv, PUNICODE_STRING reg)
 {
     WDF_DRIVER_CONFIG cfg;
@@ -314,6 +535,7 @@ NTSTATUS AmpDeviceAdd(WDFDRIVER drv, PWDFDEVICE_INIT init)
     WDF_PNPPOWER_EVENT_CALLBACKS_INIT(&pnp);
     pnp.EvtDevicePrepareHardware = AmpPrepare;
     pnp.EvtDeviceD0Entry = AmpD0Entry;
+    pnp.EvtDeviceD0Exit = AmpD0Exit;
     WdfDeviceInitSetPnpPowerEventCallbacks(init, &pnp);
     WDF_OBJECT_ATTRIBUTES_INIT_CONTEXT_TYPE(&attr, DEV_CTX);
     st = WdfDeviceCreate(&init, &attr, &dev);
@@ -326,9 +548,11 @@ NTSTATUS AmpDeviceAdd(WDFDRIVER drv, PWDFDEVICE_INIT init)
         WDF_TIMER_CONFIG_INIT(&tc, AmpRetryTimer); tc.AutomaticSerialization = FALSE;
         WDF_OBJECT_ATTRIBUTES_INIT(&ta); ta.ParentObject = dev; ta.ExecutionLevel = WdfExecutionLevelPassive;
         if (!NT_SUCCESS(WdfTimerCreate(&tc, &ta, &c->Retry))) c->Retry = NULL;
+        WDF_TIMER_CONFIG_INIT(&tc, AmpHaloTimer); tc.AutomaticSerialization = FALSE;
+        if (!NT_SUCCESS(WdfTimerCreate(&tc, &ta, &c->Halo))) c->Halo = NULL;
     }
 
-    c->Info.Uid = '?';
+    c->Info.Uid = '?'; c->Info.HaloStatus = STATUS_PENDING;
     WDF_DEVICE_PROPERTY_DATA_INIT(&pd, &DEVPKEY_Device_InstanceId);
     RtlZeroMemory(id, sizeof(id));
     if (NT_SUCCESS(WdfDeviceQueryPropertyEx(dev, &pd, sizeof(id) - sizeof(WCHAR), id, &len, &t)) && len >= 2 * sizeof(WCHAR))
@@ -384,7 +608,20 @@ static NTSTATUS TryInit(DEV_CTX *c)
 VOID AmpRetryTimer(WDFTIMER t)
 {
     DEV_CTX *c = GetCtx((WDFDEVICE)WdfTimerGetParentObject(t));
-    if (!NT_SUCCESS(TryInit(c)) && c->Attempts < 33) WdfTimerStart(t, WDF_REL_TIMEOUT_IN_MS(2000));
+    if (c->Down) return;
+    if (NT_SUCCESS(TryInit(c))) { if (c->Halo && !c->Down) WdfTimerStart(c->Halo, WDF_REL_TIMEOUT_IN_MS(50)); }
+    else if (c->Attempts < 33 && !c->Down) WdfTimerStart(t, WDF_REL_TIMEOUT_IN_MS(2000));
+}
+
+NTSTATUS AmpD0Exit(WDFDEVICE dev, WDF_POWER_DEVICE_STATE target)
+{
+    DEV_CTX *c = GetCtx(dev);
+    UNREFERENCED_PARAMETER(target);
+    c->Down = TRUE;                                  /* the callbacks no longer re-arm the timers */
+    if (c->Retry) WdfTimerStop(c->Retry, TRUE);
+    if (c->Halo) WdfTimerStop(c->Halo, TRUE);
+    c->Info.HaloStatus = STATUS_PENDING;
+    return STATUS_SUCCESS;
 }
 
 NTSTATUS AmpD0Entry(WDFDEVICE dev, WDF_POWER_DEVICE_STATE prev)
@@ -392,6 +629,7 @@ NTSTATUS AmpD0Entry(WDFDEVICE dev, WDF_POWER_DEVICE_STATE prev)
     DEV_CTX *c = GetCtx(dev); WDFKEY k; DECLARE_CONST_UNICODE_STRING(vn, L"InitSeq");
     ULONG len = 0, type = 0, done = 0; PULONG seq; NTSTATUS st;
     UNREFERENCED_PARAMETER(prev);
+    c->HaloTries = 0; c->Down = FALSE;
 
     /* both amps share the reset line and their D0 entries run in parallel: the first one pulses it, the other waits */
     if (InterlockedCompareExchange(&g_ResetDone, 1, 0) == 0) {
@@ -412,7 +650,8 @@ NTSTATUS AmpD0Entry(WDFDEVICE dev, WDF_POWER_DEVICE_STATE prev)
         c->Gain = 20; c->Attempts = 0;
         if (k) WdfRegistryQueryULong(k, &gn, &c->Gain);
         for (n = 0; n < 3 && !NT_SUCCESS(TryInit(c)); n++) Delay(20000);
-        if (!NT_SUCCESS(c->Info.InitStatus) && c->Retry) WdfTimerStart(c->Retry, WDF_REL_TIMEOUT_IN_MS(2000));
+        if (NT_SUCCESS(c->Info.InitStatus)) { if (c->Halo) WdfTimerStart(c->Halo, WDF_REL_TIMEOUT_IN_MS(50)); }
+        else if (c->Retry) WdfTimerStart(c->Retry, WDF_REL_TIMEOUT_IN_MS(2000));
     }
     if (!k) return STATUS_SUCCESS;
     st = WdfRegistryQueryValue(k, &vn, 0, NULL, &len, &type);
@@ -462,8 +701,8 @@ VOID AmpIoctl(WDFQUEUE q, WDFREQUEST req, size_t outLen, size_t inLen, ULONG cod
         if (NT_SUCCESS(st) && *(ULONG *)in) Delay(3000);
         break;
     case IOCTL_AMP_INFO:
-        st = WdfRequestRetrieveOutputBuffer(req, sizeof(AMP_INFO), &out, &got);
-        if (NT_SUCCESS(st)) { RtlCopyMemory(out, &c->Info, sizeof(AMP_INFO)); info = sizeof(AMP_INFO); }
+        st = WdfRequestRetrieveOutputBuffer(req, AMP_INFO_V5_SIZE, &out, &got);
+        if (NT_SUCCESS(st)) { info = got < sizeof(AMP_INFO) ? AMP_INFO_V5_SIZE : sizeof(AMP_INFO); RtlCopyMemory(out, &c->Info, info); }
         break;
     }
     WdfWaitLockRelease(c->Lock);

@@ -220,11 +220,12 @@
   "qcglink8250.inf": {
    "pack": "Drivers/SOC/Buses/GLINK/qcglink8250.inf",
    "patch": "glink__qcglink8250.inf.f3d",
-   "sha256": "be076cea3b9e223ed2538ee3c1ca2fd2d5f1528c2f3ead539efec3f80ce43dfe"
+   "sha256": "9b1c37d49a323847c0eb3ef9e471477df59c2cdcd6357f26500f63037049b99b"
   },
   "qcglink8250.sys": {
    "pack": "Drivers/SOC/Buses/GLINK/qcglink8250.sys",
-   "sha256": "a3f1de7e05171f86d25fc763130d03d3b00fed38d59a28f25283c939fb1d7c12"
+   "patch": "glink__qcglink8250.sys.f3d",
+   "sha256": "5ce8cfb7973fa20190a6bf22d67e9f4a88b70469de47ca8c013c7e6eb69dc5dd"
   }
  },
  "gpi": {
