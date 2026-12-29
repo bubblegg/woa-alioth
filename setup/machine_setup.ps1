@@ -17,8 +17,13 @@ foreach ($i in Get-ChildItem "$kit\drivers_phone" -Recurse -Filter *.inf | Sort-
 #    Before the restart that follows: what the speaker amplifiers need (the driver reads it when it starts).
 foreach ($l in & { try { & "$PSScriptRoot\speaker_protection.ps1" } catch { "speaker protection: $($_.Exception.Message)" } }) { Say $l }
 
-# 3. hibernation crashes on this phone (docs\STATUS.md); also turns Fast Startup off
-powercfg.exe /hibernate off; Say "hibernation off: $LASTEXITCODE"
+# 3. hibernation needs the ACPI table FACS, which this kit's boot.img has and older ones do not (there it crashes the phone).
+#    Fast Startup is never tested here and stays off.
+if (Test-Path 'HKLM:\HARDWARE\ACPI\FACS') {
+    powercfg.exe /hibernate on; $a = $LASTEXITCODE; powercfg.exe /hibernate /type full | Out-Null; Say "hibernation on: $a, $LASTEXITCODE"
+    reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings' /v ShowHibernateOption /t REG_DWORD /d 1 /f | Out-Null; Say "Hibernate in the power menu: $LASTEXITCODE"
+} else { powercfg.exe /hibernate off; Say "hibernation off, this start image has no FACS table: $LASTEXITCODE" }
+reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power' /v HiberbootEnabled /t REG_DWORD /d 0 /f | Out-Null; Say "Fast Startup off: $LASTEXITCODE"
 
 # 4. for every account made from now on: the touch keyboard appears when a text field is tapped, in desktop mode too, and
 #    has its taskbar button. 2 = always, also with a keyboard attached (1 = only without). Settings can change it later.

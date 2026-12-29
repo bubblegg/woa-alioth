@@ -110,4 +110,6 @@ Windows was set up with: the script compares the packages and stops if they are 
 phone yet; the same repair by hand (sensor files, USB-C) worked on a second Poco F3.
 
 ## Avoid
-Hibernation and Fast Startup, which uses it: hibernation crashes on this phone. The setup turns both off.
+- Fast Startup: never tested on this phone, the setup turns it off.
+- Hibernation with a `boot.img` from before 29 December 2026: it crashes the phone. When you update an older installation, replace the start image **and**
+  all drivers first; `setup\repair.bat` turns hibernation on only if the start image supports it.

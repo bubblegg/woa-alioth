@@ -59,7 +59,8 @@ function Show-State {
     $n = @(Get-ChildItem "$sys\drivers\DriverData\f3proj\cs35l41" -ErrorAction SilentlyContinue).Count; Test ($n -eq 5) "speaker protection: $n of 5 files (5 = with this phone's calibration)"
     Test ((Get-Service f3sector -ErrorAction SilentlyContinue).Status -eq 'Running') 'file filter for old games (f3sector) is running'
     foreach ($k in Get-UrsKeys) { $m = (Get-ItemProperty $k -ErrorAction SilentlyContinue).RoleSwitchMode; Test ($m -eq 3) "USB role setting: $m (3 = follows the cable)" }
-    Test ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction SilentlyContinue).HibernateEnabled -eq 0) 'hibernation is off'
+    Test ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction SilentlyContinue).HibernateEnabled -eq [int](Test-Path 'HKLM:\HARDWARE\ACPI\FACS')) 'hibernation is on with the new boot.img, off with an older one'
+    Test ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -ErrorAction SilentlyContinue).HiberbootEnabled -eq 0) 'Fast Startup is off'
     foreach ($l in & "$PSScriptRoot\audio_format.ps1" -Check) { Test ($l -notmatch 'would set|not there yet') $l.Trim() }
     Say '-- devices with a problem (several are normal, see docs\INSTALL.md)'
     Get-PnpDevice -PresentOnly | Where-Object { $_.Problem -notin 'CM_PROB_NONE', 0 -and $_.InstanceId -notmatch '^(BTH|SWD)' } | ForEach-Object { Say "       $(($_.InstanceId -split '\\')[0..1] -join '\') | $($_.FriendlyName) | $($_.Problem)" }

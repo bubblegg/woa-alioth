@@ -40,7 +40,8 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
 | Cameras |  | ❌ |
 | Vibration, flashlight, infrared | no drivers | ❌ |
 | Modern Standby | wakes up. Not yet tested with the newest battery, USB-C and watchdog drivers | ⚠️ |
-| Hibernation, Fast Startup | works with a test start image, **crashes with the one in this kit**; the setup turns both off | ❌ |
+| Hibernation | switches off completely and comes back with everything open; plugged in, the phone starts again at once | ✅ |
+| Fast Startup | never tested, the setup turns it off | ❔ |
 
 ## What was checked
 - `boot.img` from this repository is byte for byte the image in daily use.
@@ -67,10 +68,11 @@ As used on one Poco F3 with Xiaomi firmware `V14.0.8.0.TKHCNXM` (MIUI 14, Androi
   Before, a thread in the PEP polled and signalled blindly, about 125 times per second. Sensors and sound work with it on the phone since 29 December 2026.
 - **Fixed on 29 December 2026: `qcglink8250` signalled nobody.** The kit before this change wrote its signal to the audio and sensor processors to the
   wrong register, so requests to stop them never arrived. The INF now names the right one (`IPC_REGISTER_PA`). Please update.
-- **Hibernation** works on the phone since 29 December 2026, but not with this kit's start image yet: it needs an ACPI FACS table. With a test image the
-  same Windows session came back every time, also twice in a row, about 40 seconds after the start: touch, sound, microphone, graphics, Bluetooth, sensors,
-  USB and Wi-Fi (`f3pcie` brings the link up again before Windows touches the bus, `f3pciflt` puts it there). All driver parts are in this kit. Windows
-  gives apps a silent microphone until the phone is unlocked after hibernation. Not tested: hours in hibernation.
+- **Hibernation** works on the phone since 29 December 2026. The same Windows session came back in every round, also twice in a row and started by the phone
+  itself, about a minute after it was sent off: touch, sound, microphone, graphics, Bluetooth, sensors, USB and Wi-Fi work afterwards (`f3pcie` brings the
+  link up again before Windows touches the bus, `f3pciflt` puts it there). It needs the FACS table in this kit's start image **and** the drivers of this kit.
+  Windows gives apps a silent microphone until the phone is unlocked after hibernation. On battery Windows hibernates by itself when standby has
+  used 5 %; the power key starts the phone. Not tested: hours in hibernation, a second phone.
 - **A second Poco F3** runs this kit with Windows 26300. Its owner reports display, GPU, touch, sound, Wi-Fi, buttons, charging and USB-C working. The setup
   scripts had not run there, which caused blue screens (sensor processor) and USB-C trouble; adding the skipped steps made the sensors start
   and USB-C work. Whether the blue screens are gone is not confirmed yet. See [INSTALL.md](INSTALL.md#blue-screens-or-missing-parts).

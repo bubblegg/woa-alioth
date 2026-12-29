@@ -1,4 +1,4 @@
-r"""Build the alioth boot image: the public Mu-Silicium v4.2 image + our DSDT and CSRT.
+r"""Build the alioth boot image: the public Mu-Silicium v4.2 image + our DSDT and CSRT + a FACS table (hibernation).
 
 usage: python -I uefi\build_image.py <Mu-alioth-0.img of the Mu-Silicium v4.2 release> <out.img>
 
@@ -11,7 +11,7 @@ import f3delta as D
 import extract_tables
 
 BASE = 'da5abc2b5a311723'      # Mu-alioth-0.img, Mu-Silicium v4.2 release (SHA-256, first 16 digits)
-RESULT = '4c1d210ab8670aae'    # the image this project is tested with
+RESULT = 'e1121d5c075659dc'    # the image this project is tested with
 h = lambda b: hashlib.sha256(b).hexdigest()
 
 
@@ -27,6 +27,7 @@ def build(src, out):
             open(aml, 'wb').write(D.apply(t[sig], open(os.path.join(HERE, sig + '.f3d'), 'rb').read()))
             subprocess.run([sys.executable, '-I', os.path.join(HERE, 'transplant_acpi.py'), cur, aml, nxt], check=True, stdout=subprocess.DEVNULL)
             cur = nxt
+        nxt = os.path.join(tmp, 'FACS.img'); subprocess.run([sys.executable, '-I', os.path.join(HERE, 'add_facs.py'), cur, nxt], check=True, stdout=subprocess.DEVNULL); cur = nxt
         r = open(cur, 'rb').read()
     if h(r)[:16] != RESULT:
         sys.exit(f'image differs from the tested one ({h(r)[:16]}, expected {RESULT}); not written')

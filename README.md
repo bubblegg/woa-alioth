@@ -22,7 +22,7 @@ The main points; the full table with every feature is in [docs/STATUS.md](docs/S
 - Battery, charging and Modern Standby
 - Starting without a PC, once the boot image is installed
 
-Hibernation crashes, a heavy 3D game can still hang the GPU, and cameras and mobile network are not supported.
+A heavy 3D game can still hang the GPU, and cameras and mobile network are not supported.
 
 ## What is in here
 | Folder | Content |
